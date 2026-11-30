@@ -19,6 +19,7 @@ plugins {
     alias(libs.plugins.room)
     alias(libs.plugins.ktlint)
     alias(libs.plugins.detekt)
+    jacoco
 }
 
 android {
@@ -45,6 +46,7 @@ android {
         debug {
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
+            enableUnitTestCoverage = true
         }
         release {
             isMinifyEnabled = true
@@ -161,7 +163,10 @@ abstract class SyncSharedConfigTask : DefaultTask() {
             try {
                 slurper.parse(file)
             } catch (ex: JsonException) {
-                throw GradleException("syncSharedConfig failed: invalid JSON syntax in '${file.name}': ${ex.message}", ex)
+                throw GradleException(
+                    "syncSharedConfig failed: invalid JSON syntax in '${file.name}': ${ex.message}",
+                    ex,
+                )
             } catch (ex: IllegalArgumentException) {
                 throw GradleException("syncSharedConfig failed: unreadable JSON in '${file.name}': ${ex.message}", ex)
             }

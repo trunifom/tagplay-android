@@ -28,6 +28,10 @@ style:
     active: true
     maxLineLength: 120
     excludeCommentStatements: true
+  ReturnCount:
+    active: true
+    max: 4
+    excludeGuardClauses: true
 
 complexity:
   LongParameterList:

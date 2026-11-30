@@ -15,4 +15,12 @@
 ## 3. Build- & Qualitaets-Pipeline (App 2, siehe ADR-003)
 - Gradle 9.6.1 Wrapper, AGP 9.5.3 (Built-in Kotlin), Kotlin 2.4.21, KSP2 2.3.14, zentraler Version Catalog (`gradle/libs.versions.toml`).
 - `syncSharedConfig` validiert vor jedem `preBuild` die sechs Projekt-Settingdateien in `config/*.json` gegen die Vertragsregeln und kopiert sie nach `app/src/main/assets/config/`.
-- Statische Pruefungen & Builds: `ktlintCheck`, `detekt` (`config/detekt.yml`), Android `lintDebug`, JUnit/Coroutines Unit-Tests (`testDebugUnitTest`), Debug- & R8-Release-Build.
+- Statische Pruefungen & Builds: `ktlintCheck`, `detekt` (`config/detekt.yml`), Android `lintDebug`, JUnit/Coroutines Unit-Tests (`testDebugUnitTest`), JaCoCo-Coverage (`createDebugUnitTestCoverageReport`), Debug- & R8-Release-Build.
+
+## 4. Implementierte Bausteine (Stand P2-02)
+- `com.tagplay.domain.error`: Typisiertes `Result<T, TagPlayError>`, `TagPlayErrorCode` (26 Codes gemaess `errors.v1.schema.json`).
+- `com.tagplay.domain.config` & `com.tagplay.data.config`: 3-stufiges `ConfigRepository` (`StateFlow<EffectiveAppConfig>`), `ConfigMerger`, `ConfigValidator`, `AndroidAssetConfigLoader`, `DataStoreConfigOverrideStore`.
+- `com.tagplay.domain.nfc`: `NfcTagNormalizer` (inkl. `NfcV`-LSB->MSB-Inversion & 4-Byte-`08`-Random-UID-Schutz), `TagScanDebouncer`.
+- `com.tagplay.domain.youtube`: `YouTubeUrlNormalizer` (`?si=`-Stripping, oEmbed-Rewrite fuer `music.youtube.com`, Schema-Whitelisting).
+- `com.tagplay.domain.model`: `TagMapping`, `TagAction` (10 Aktionstypen), `ActionRouter` (Kindermodus-Sperre & Feature-Flags).
+- `com.tagplay.domain.diagnostics`: `DiagnosticLogBuffer` (500er-Ringpuffer, Log-Level-Filter, PAN-Redaktion).

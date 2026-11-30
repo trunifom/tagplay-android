@@ -5,6 +5,7 @@ Dieses Repository implementiert App 2 (Phase 2: Tasks P2-01 bis P2-10) gemaess d
 
 ## Befehle (aktiv seit P2-01)
 - Gesamtpruefung: ./gradlew syncSharedConfig ktlintCheck detekt lintDebug testDebugUnitTest assembleDebug
+- Coverage-Pruefung: ./gradlew createDebugUnitTestCoverageReport
 - Code-Formatierung: ./gradlew ktlintFormat
 - Auf Geraet installieren: ./gradlew installDebug
 - Instrumentierte Tests: ./gradlew connectedDebugAndroidTest
