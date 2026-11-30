@@ -176,7 +176,7 @@ internal fun formatDurationMmSs(durationMs: Long): String {
     return String.format(Locale.US, "%02d:%02d", minutes, seconds)
 }
 
-private fun parseSafeColor(hex: String?): Color? {
+internal fun parseSafeColor(hex: String?): Color? {
     if (hex.isNullOrBlank()) return null
     return try {
         Color(hex.toColorInt())

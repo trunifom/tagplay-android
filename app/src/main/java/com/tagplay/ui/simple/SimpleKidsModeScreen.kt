@@ -1,5 +1,6 @@
 package com.tagplay.ui.simple
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -42,6 +43,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -61,11 +63,14 @@ import com.tagplay.domain.config.EffectiveAppConfig
 import com.tagplay.domain.config.ParentalGateType
 import com.tagplay.domain.error.Result
 import com.tagplay.media.PlaybackUiState
+import com.tagplay.ui.advanced.parseSafeColor
 import com.tagplay.ui.theme.LocalTagPlayTokens
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 private const val MAX_SIMPLE_GRID_COLUMNS = 4
+private const val LIGHT_TILE_LUMINANCE = 0.6f
+private const val ACTIVE_TILE_BORDER_DP = 4
 
 /**
  * Simple / Kids Mode screen:
@@ -131,6 +136,14 @@ fun SimpleKidsModeScreen(
                 )
             }
 
+            if (playbackState.sleepTimer.active) {
+                Text(
+                    text = "🌙",
+                    style = MaterialTheme.typography.headlineMedium,
+                    modifier = Modifier.testTag(SimpleModeTestTags.SLEEP_MOON),
+                )
+            }
+
             KidsNowPlayingCard(
                 playbackState = playbackState,
                 showTrackTitles = simpleConfig.showTrackTitles,
@@ -165,10 +178,13 @@ fun SimpleKidsModeScreen(
                     verticalArrangement = Arrangement.spacedBy(tokens.buttonGapDp),
                 ) {
                     itemsIndexed(quickMappings, key = { _, item -> item.mapping.id }) { index, item ->
-                        val tileColor = tokens.tilePalette[index % tokens.tilePalette.size]
+                        val tileColor =
+                            parseSafeColor(item.mapping.accentColorHex)
+                                ?: tokens.tilePalette[index % tokens.tilePalette.size]
                         KidsQuickTileButton(
                             item = item,
                             tileColor = tileColor,
+                            isActive = playbackState.activeMappingId == item.mapping.id,
                             showTitle = simpleConfig.showTrackTitles,
                             enabled = buttonsEnabled,
                             touchTargetDp = tokens.minTouchTargetDp,
@@ -371,6 +387,7 @@ private fun KidsNowPlayingCard(
 private fun KidsQuickTileButton(
     item: StoredTagMapping,
     tileColor: Color,
+    isActive: Boolean,
     showTitle: Boolean,
     enabled: Boolean,
     touchTargetDp: Dp,
@@ -385,8 +402,9 @@ private fun KidsQuickTileButton(
         colors =
             ButtonDefaults.buttonColors(
                 containerColor = tileColor,
-                contentColor = Color.White,
+                contentColor = if (tileColor.luminance() > LIGHT_TILE_LUMINANCE) Color.Black else Color.White,
             ),
+        border = if (isActive) BorderStroke(ACTIVE_TILE_BORDER_DP.dp, MaterialTheme.colorScheme.primary) else null,
         modifier =
             Modifier
                 .fillMaxWidth()
@@ -397,7 +415,11 @@ private fun KidsQuickTileButton(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text(text = "♫", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
+            Text(
+                text = if (isActive) "▶" else "♫",
+                style = MaterialTheme.typography.headlineLarge,
+                fontWeight = FontWeight.Bold,
+            )
             if (showTitle) {
                 Text(
                     text = item.mapping.label,

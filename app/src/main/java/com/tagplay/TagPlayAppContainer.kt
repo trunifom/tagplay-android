@@ -43,6 +43,8 @@ class TagPlayAppContainer(
 
     val diagnosticLogBuffer = DiagnosticLogBuffer()
 
+    val webhookClient = com.tagplay.external.WebhookClient()
+
     val backupStatusStore =
         com.tagplay.data.backup
             .BackupStatusStore(appContext)

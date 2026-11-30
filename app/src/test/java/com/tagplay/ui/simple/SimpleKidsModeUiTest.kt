@@ -227,4 +227,34 @@ class SimpleKidsModeUiTest {
         )
         assertIs<Result.Ok<Unit>>(ParentalGateEngine.verifyHoldDuration(3_000L))
     }
+
+    @Test
+    fun `shows moon while sleep timer runs and marks the playing tile`() {
+        composeRule.setContent {
+            val cfg = kidsConfig()
+            TagPlayTheme(config = cfg) {
+                SimpleKidsModeScreen(
+                    config = cfg,
+                    playbackState =
+                        PlaybackUiState(
+                            activeMappingId = "tile-1",
+                            isPlaying = true,
+                            sleepTimer = com.tagplay.media.SleepTimerState(active = true, remainingSeconds = 300),
+                        ),
+                    quickMappings = listOf(sampleMapping()),
+                    onPlayPause = {},
+                    onPrevious = {},
+                    onNext = {},
+                    onStop = {},
+                    onQuickTileTap = {},
+                    onUnlockToAdvanced = {},
+                    onClearError = {},
+                )
+            }
+        }
+        composeRule.onNodeWithTag(SimpleModeTestTags.SLEEP_MOON).assertIsDisplayed()
+        composeRule.onNodeWithText("▶", useUnmergedTree = true).assertExists()
+        // No countdown digits or technical codes for children
+        composeRule.onNodeWithText("300", substring = true).assertDoesNotExist()
+    }
 }

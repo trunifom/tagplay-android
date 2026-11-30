@@ -355,7 +355,12 @@ class MainActivityController(
             }
 
             is PlaybackCommand.TriggerWebhook -> {
-                container.diagnosticLogBuffer.record(LogLevel.INFO, "WEBHOOK", "Webhook triggered: ${command.url}")
+                val result = container.webhookClient.trigger(command.url)
+                if (result is Result.Err) {
+                    recordAndShowError("WEBHOOK", result.error)
+                } else {
+                    container.diagnosticLogBuffer.record(LogLevel.INFO, "WEBHOOK", "Webhook triggered")
+                }
             }
         }
     }
