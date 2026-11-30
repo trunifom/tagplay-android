@@ -1,5 +1,7 @@
 # TagPlay Android – Native Local-First NFC Media & Action Player
 
+[![Android CI & Release (R8 APK)](https://github.com/trunifom/tagplay-android/actions/workflows/android-ci.yml/badge.svg)](https://github.com/trunifom/tagplay-android/actions/workflows/android-ci.yml)
+
 **TagPlay Android** ist eine produktive, native **Local-First Android-App** in 100 % Kotlin (Jetpack Compose, Jetpack Media3, Room, Android NFC SDK), die Alltags-NFC-Tags auf 13,56 MHz (NTAG-Sticker, alte Hotelkarten, entsperrte Tonie-Figuren) **rein lesend** anhand der Hardware-UID als Medien- und Aktions-Trigger nutzt – ohne Cloud-Zwang, ohne Tracking und mit verlustfreiem JSON-v1-Austausch zur Web-App (`tagplay-web`).
 
 ---
@@ -36,7 +38,25 @@
 - **Android SDK**: `minSdk = 30` (Android 11), `compileSdk = 37.1`, `targetSdk = 37` (Android 17).
 - **UI**: Jetpack Compose BOM `2026.11.01` / Material 3 `1.5.0` (`TextFieldState`, `rememberSliderState`, dynamische Themes aus [`config/ui.themes.json`](config/ui.themes.json), Android 12+ Dynamic Color; kein Material 2).
 - **Medien & Daten**: Jetpack Media3 `1.12.0-rc01`, Room `2.8.5` (reine `suspend`/`Flow`-DAOs, exportiertes Schema in [`app/schemas/`](app/schemas/), kein `fallbackToDestructiveMigration()`), Jetpack DataStore `1.3.0`, `kotlinx-serialization-json` `1.11.0`.
-- **Qualitätssicherung**: `syncSharedConfig` vor jedem `preBuild`, `ktlint` `14.2.0` (Engine `1.8.0`), `dev.detekt` `2.0.0-alpha.7` ([`config/detekt.yml`](config/detekt.yml)), Android Lint (`0` Findings), JaCoCo-Coverage (**97,69 % Line / 91,30 % Branch** im Domänenkern), R8-Release-Build (**4,5 MB** Release-APK).
+- **Qualitätssicherung**: `syncSharedConfig` vor jedem `preBuild`, `ktlint` `14.2.0` (Engine `1.8.0`), `dev.detekt` `2.0.0-alpha.7` ([`config/detekt.yml`](config/detekt.yml)), Android Lint (`0` Findings), JaCoCo-Coverage (**97,70 % Line / 91,16 % Branch** im Domänenkern), R8-Release-Build (**4,5 MB** Release-APK).
+
+---
+
+## Architektur auf einen Blick
+
+```mermaid
+flowchart LR
+    NFC["NFC Hardware (13,56 MHz)<br/>ReaderMode + Background Alias"] --> NORM["NfcTagNormalizer<br/>(NfcV LSB->MSB, 08-Block)"]
+    SHARE["Android ACTION_SEND<br/>Share Target"] --> CTRL["MainActivityController"]
+    NORM --> CTRL
+    CFG["3-Tier ConfigRepository<br/>config/*.json + DataStore"] --> CTRL
+    CTRL --> ROUTER["ActionRouter<br/>(10 Aktionstypen + Kindermodus)"]
+    ROUTER --> MEDIA["Jetpack Media3<br/>TagPlayPlaybackService + Resume"]
+    ROUTER --> YT["YouTube / YT Music<br/>Intents + OEmbedClient"]
+    SAF["SAF Ordner-First<br/>DocumentsContract Indexer"] --> DB["Room 2.8.5 DB<br/>+ JSON v1 Backup & Re-Link"]
+    DB --> CTRL
+    CTRL --> UI["Jetpack Compose Material 3<br/>Kindermodus & 4-Tab Profi-Modus"]
+```
 
 ---
 
@@ -55,7 +75,7 @@ Alle anpassbaren Parameter entstehen per deterministischem Deep-Merge ([`ADR-002
 Voraussetzungen: JDK 17+ (Compile-Ziel JVM 17), Android SDK (`platforms;android-37.1`, `build-tools;37.0.0`), `adb`.
 
 ```bash
-# Gesamtprüfung (Config-Sync, ktlint, detekt, Android Lint, 82 Unit-/Compose-UI-Tests, Debug-APK)
+# Gesamtprüfung (Config-Sync, ktlint, detekt, Android Lint, 83 Unit-/Compose-UI-Tests, Debug-APK)
 ./gradlew syncSharedConfig ktlintCheck detekt lintDebug testDebugUnitTest assembleDebug
 
 # JaCoCo-Coverage-Report erzeugen

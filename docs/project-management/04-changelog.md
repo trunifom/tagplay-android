@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 ### Added
+- **GUI-Feinschliff, Media3-Fortschrittsbalken, Farbakzent-Auswahl & CI Node-24-Upgrade**:
+  - `.github/workflows/android-ci.yml` auf Node-24-native Action-Versionen (`checkout@v7`, `setup-java@v6`, `setup-gradle@v6`, `upload-artifact@v7`) angehoben (0 CI-Deprecation-Hinweise).
+  - Neue `DashboardVisuals` (`QuickStatsRow` mit Live-Kacheln fuer NFC-Tags, SAF-Ordner & Scans; `PlaybackProgressSection` mit Material-3-`LinearProgressIndicator`, `mm:ss`-Zeitanzeige, Kapitelzaehler & `±seekStepSeconds`-Schnellsprung; `AccentColorBadge` & `TAG_ACCENT_PALETTE` im `TagAssignmentDialog` inkl. `#RRGGBB`-Validierung).
+  - GitHub-`README.md` um Live-CI-Badge & Mermaid-Architekturdiagramm erweitert. Verifikationsstand: **83/83 Tests gruen**, **0 Lint-Findings**, **0 Compiler-Warnungen**, JaCoCo-Domaenen-Coverage **97,70 % Line / 91,16 % Branch**.
 - **CI-Stabilisierung, Re-Link-Kandidaten-UI, Diagnose-Viewer & oEmbed-Titelvorschau**:
   - `.github/workflows/android-ci.yml`: Ungueltiges `secrets.*` aus Step-`if:` entfernt (sichere Bash-`env`-Pruefung), dynamische `sdkmanager`-Suche unter `cmdline-tools` und `AGENTS.md`/`03-git-workflow.md` um Antigravity-Cloud-Push-Regel (mit Rueckfrage) ergaenzt.
   - Interaktiver `RelinkConfirmationDialog` + `TagPlayRepository.confirmRelinkCandidate()` & `EntityMappers.decodeRelinkCandidates()` fuer 1-Tap-Aufloesung mehrdeutiger `NEEDS_CONFIRMATION`-Importe direkt in der Bibliothek (inkl. DB- & Compose-UI-Tests).
