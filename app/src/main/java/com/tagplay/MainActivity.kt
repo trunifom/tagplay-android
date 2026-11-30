@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.lifecycleScope
+import com.tagplay.domain.config.LogLevel
 import com.tagplay.domain.config.UiMode
 import com.tagplay.domain.error.Result
 import com.tagplay.domain.error.TagPlayErrorCode
@@ -17,6 +18,7 @@ import com.tagplay.domain.model.PlaybackControlCommand
 import com.tagplay.media.VideoPipHelper
 import com.tagplay.nfc.DebugTagSimulator
 import com.tagplay.nfc.NfcAvailability
+import com.tagplay.nfc.NfcScanEvent
 import com.tagplay.nfc.NfcTagIntentStatus
 import com.tagplay.nfc.ReaderModeController
 import com.tagplay.nfc.TagRemovalMonitor
@@ -87,6 +89,7 @@ class MainActivity : ComponentActivity() {
                 adapterGateway = container.nfcAdapterGateway,
                 normalizer = container.nfcTagNormalizer,
                 onEvent = controller::handleNfcEvent,
+                onRawTagDiscovered = ::watchTagRemoval,
             )
         debugSimulator = DebugTagSimulator(container.nfcTagNormalizer, controller::handleNfcEvent)
 
@@ -193,6 +196,30 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         controller.processIncomingIntent(intent)
+    }
+
+    /**
+     * API 30-36 tag-removal fallback: when `nfc.pauseOnTagRemoved` is on, asks the adapter to report
+     * removal of [tag]; the callback is turned into a [NfcScanEvent.TagRemoved] (pauses playback).
+     * On API 37 the native ReaderCallback.onTagLost is used instead (see ReaderModeController).
+     */
+    private fun watchTagRemoval(
+        tag: android.nfc.Tag,
+        tagKey: String,
+    ) {
+        val nfcCfg = container.configRepository.config.value.settings.nfc
+        if (!nfcCfg.pauseOnTagRemoved) return
+        val watching =
+            tagRemovalMonitor.watchWithAdapterIgnore(
+                adapter = android.nfc.NfcAdapter.getDefaultAdapter(this),
+                tag = tag,
+                tagKey = tagKey,
+                debounceMs = nfcCfg.presenceCheckDelayMs,
+                onRemoved = { key -> controller.handleNfcEvent(NfcScanEvent.TagRemoved(key)) },
+            )
+        if (!watching) {
+            container.diagnosticLogBuffer.record(LogLevel.INFO, "NFC", "Tag removal watching unavailable for $tagKey")
+        }
     }
 
     private fun buildAdvancedCallbacks(): AdvancedUiCallbacks =

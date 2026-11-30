@@ -23,7 +23,9 @@ import com.tagplay.media.KidsVolumeCapEnforcer
 import com.tagplay.media.MediaControllerClient
 import com.tagplay.media.PlaybackCoordinator
 import com.tagplay.nfc.AndroidNfcAdapterGateway
+import com.tagplay.nfc.AndroidNfcFeedbackGateway
 import com.tagplay.nfc.NfcBackgroundLaunchManager
+import com.tagplay.nfc.NfcFeedbackController
 import com.tagplay.nfc.NfcIntentHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -40,6 +42,8 @@ class TagPlayAppContainer(
     val appScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
     val diagnosticLogBuffer = DiagnosticLogBuffer()
+
+    val nfcFeedbackController = NfcFeedbackController(AndroidNfcFeedbackGateway(appContext))
 
     val configRepository: ConfigRepository =
         ConfigRepository(

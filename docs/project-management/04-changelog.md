@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 ### Added
+- **NFC-Feedback & Tag-Entfernung**: `NfcFeedbackController` (+ `AndroidNfcFeedbackGateway`, ausfallsicher) setzt `nfc.vibrateOnScan` und `nfc.feedbackSoundProfile` (`silent`/`gentle`/`click`) um: kurzer Puls bei gueltigem Tag, Doppelpuls bei Fehlern wie `ERR_NFC_RANDOM_UID`. `VIBRATE`-Berechtigung ergaenzt. `TagRemovalMonitor` ist nun in `MainActivity` verdrahtet (`onRawTagDiscovered`), sodass `nfc.pauseOnTagRemoved` auch auf API 30-36 pausiert (API 37 weiter ueber `onTagLost`). Tests: `NfcFeedbackControllerTest`.
 - **Vollbild-Player (Now Playing)**: Neuer `NowPlayingSheet` (`ui/player/`) mit Media3-`PlayerSurface` fuer lokale Videos (Player ueber `MediaControllerClient.player` als StateFlow), exaktem Seek-Slider (`PlaybackCoordinator.seekTo`, geklemmt), Transport- & PiP-Buttons, Sleep-Timer-Picker (5/15/30/45/60 Min, "Kapitel zu Ende"-Schalter, Countdown + Abbrechen) und tippbarer Kapitelliste (`skipToTrack`, `PlaybackUiState.queueTitles`). Erreichbar ueber **Vollbild-Player** im Start-Tab. Tests: `NowPlayingSheetUiTest` (3), `PlaybackCoordinatorTest` erweitert.
 - **GUI-Feinschliff, Media3-Fortschrittsbalken, Farbakzent-Auswahl & CI Node-24-Upgrade**:
   - `.github/workflows/android-ci.yml` auf Node-24-native Action-Versionen (`checkout@v7`, `setup-java@v6`, `setup-gradle@v6`, `upload-artifact@v7`) angehoben (0 CI-Deprecation-Hinweise).

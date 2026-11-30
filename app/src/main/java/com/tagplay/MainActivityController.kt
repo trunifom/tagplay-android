@@ -22,6 +22,7 @@ import com.tagplay.domain.relink.IndexedMediaItem
 import com.tagplay.domain.relink.RelinkStatus
 import com.tagplay.external.ShareTargetResult
 import com.tagplay.media.PlayableQueueItem
+import com.tagplay.nfc.NfcFeedbackKind
 import com.tagplay.nfc.NfcScanEvent
 import com.tagplay.nfc.NfcScanSource
 import com.tagplay.ui.advanced.TagAssignmentSeed
@@ -117,6 +118,10 @@ class MainActivityController(
     fun handleNfcEvent(event: NfcScanEvent) {
         when (event) {
             is NfcScanEvent.TagDiscovered -> {
+                container.nfcFeedbackController.signal(
+                    NfcFeedbackKind.ACCEPTED,
+                    container.configRepository.config.value.settings.nfc,
+                )
                 handleDiscoveredTag(event.tag)
             }
 
@@ -127,6 +132,10 @@ class MainActivityController(
             }
 
             is NfcScanEvent.ScanError -> {
+                container.nfcFeedbackController.signal(
+                    NfcFeedbackKind.REJECTED,
+                    container.configRepository.config.value.settings.nfc,
+                )
                 recordAndShowError("NFC", event.error)
             }
         }
