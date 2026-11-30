@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">TagPlay</string>
+    <string name="home_placeholder_title">TagPlay Android</string>
+    <string name="home_placeholder_subtitle">Local-First NFC Media &amp; Action Player</string>
+</resources>

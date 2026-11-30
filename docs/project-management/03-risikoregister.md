@@ -7,3 +7,4 @@
 | Web-NFC-Beschraenkung auf NDEF im Vordergrund | Hoch | Tag-Simulator und QR-Fallback in App 1; volle Hardware-Unterstuetzung in App 2 |
 | Android SAF 512-Grant-Limit | Hoch | Ordner-First (ACTION_OPEN_DOCUMENT_TREE) + DocumentsContract-Indexer |
 | Android Developer Verification 2027 | Mittel | ADB fuer Entwicklung; kostenloser Limited Distribution Account (bis 20 Geraete) |
+| Vorabversionen im 2026-Stack (`media3` `1.12.0-rc01`, `dev.detekt` `2.0.0-alpha.7`) | Niedrig | Zentrale Pflege in `gradle/libs.versions.toml`; geplanter Upgrade-Check auf Stable-Releases vor Release-Abnahme (P2-10) |

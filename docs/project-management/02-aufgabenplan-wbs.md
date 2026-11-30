@@ -2,7 +2,7 @@
 
 | Task-ID | Aufgabe | Status | Abnahmekriterium |
 | --- | --- | --- | --- |
-| P2-01 | Android-Gradle-Geruest (AGP 9.5, Built-in Kotlin, KSP2, Catalog) & syncSharedConfig | Offen | gradlew syncSharedConfig ktlintCheck detekt assembleDebug gruen |
+| P2-01 | Android-Gradle-Geruest (AGP 9.5, Built-in Kotlin, KSP2, Catalog) & syncSharedConfig | Abgeschlossen | gradlew syncSharedConfig ktlintCheck detekt assembleDebug gruen |
 | P2-02 | Kotlin-Domaenenkern (NfcTagNormalizer inkl. NfcV-Inversion, Debounce, ConfigRepository) | Offen | Alle test-fixtures bestanden, >= 90 % Coverage |
 | P2-03 | Room-DB, Schema-Export, BackupManager (JSON v1) & 3-Stufen-RelinkEngine | Offen | MigrationTestHelper & Cross-App-Import-Test gruen |
 | P2-04 | Native NFC-Schicht (ReaderMode, TagRemovalMonitor, Alias, Android 16/17, Simulator) | Offen | Unit-/Robolectric-Tests inkl. 08-Block & Rotationsschutz gruen |

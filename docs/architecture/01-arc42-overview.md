@@ -11,3 +11,8 @@
 - Adapters / Platform: NFC, Dateisystem (FSA/OPFS bzw. SAF), Medienwiedergabe, externe Intents.
 - Storage: Dexie/IndexedDB (App 1) bzw. Room/DataStore (App 2).
 - UI: Simple/Kids Mode + Advanced Mode auf derselben Datenbasis.
+
+## 3. Build- & Qualitaets-Pipeline (App 2, siehe ADR-003)
+- Gradle 9.6.1 Wrapper, AGP 9.5.3 (Built-in Kotlin), Kotlin 2.4.21, KSP2 2.3.14, zentraler Version Catalog (`gradle/libs.versions.toml`).
+- `syncSharedConfig` validiert vor jedem `preBuild` die sechs Projekt-Settingdateien in `config/*.json` gegen die Vertragsregeln und kopiert sie nach `app/src/main/assets/config/`.
+- Statische Pruefungen & Builds: `ktlintCheck`, `detekt` (`config/detekt.yml`), Android `lintDebug`, JUnit/Coroutines Unit-Tests (`testDebugUnitTest`), Debug- & R8-Release-Build.
