@@ -258,6 +258,7 @@ class MainActivity : ComponentActivity() {
                 VideoPipHelper.enterPipIfVideoPlaying(this, state.isVideo && state.isPlaying)
             },
             onSeekTo = container.playbackCoordinator::seekTo,
+            onSetPlaybackSpeed = container.playbackCoordinator::setPlaybackSpeed,
             onSkipToTrack = container.playbackCoordinator::skipToTrack,
             onStartSleepTimer = { minutes, finish ->
                 container.playbackCoordinator.startSleepTimer(minutes, finish)

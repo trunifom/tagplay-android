@@ -98,7 +98,7 @@ class PlaybackCoordinator(
             )
 
         startPeriodicResumeSaving(mappingId, config.settings.media.resumeSaveIntervalSec)
-        startPositionTicker()
+        positionTickerJob = launchPositionTicker(scope, positionTickerJob, playerGateway, _uiState, MS_PER_SECOND)
         return Result.Ok(Unit)
     }
 
@@ -113,7 +113,7 @@ class PlaybackCoordinator(
     fun play() {
         playerGateway.play()
         _uiState.value = _uiState.value.copy(isPlaying = true, lastError = null)
-        startPositionTicker()
+        positionTickerJob = launchPositionTicker(scope, positionTickerJob, playerGateway, _uiState, MS_PER_SECOND)
     }
 
     fun pause() {
@@ -146,6 +146,13 @@ class PlaybackCoordinator(
         val target = (playerGateway.currentPositionMs + deltaSeconds * MS_PER_SECOND).coerceAtLeast(0L)
         playerGateway.seekTo(target)
         _uiState.value = _uiState.value.copy(positionMs = target)
+    }
+
+    /** Sets playback speed (clamped to 0.5x..2.0x) and updates UI state. */
+    fun setPlaybackSpeed(speed: Float) {
+        val clamped = speed.coerceIn(MIN_PLAYBACK_SPEED, MAX_PLAYBACK_SPEED)
+        playerGateway.setPlaybackSpeed(clamped)
+        _uiState.value = _uiState.value.copy(playbackSpeed = clamped)
     }
 
     /** Seeks to an absolute position (clamped to 0..duration when the duration is known). */
@@ -219,7 +226,7 @@ class PlaybackCoordinator(
                 durationMs = playerGateway.durationMs,
             )
         if (isPlaying) {
-            startPositionTicker()
+            positionTickerJob = launchPositionTicker(scope, positionTickerJob, playerGateway, _uiState, MS_PER_SECOND)
         } else {
             positionTickerJob?.cancel()
             positionTickerJob = null
@@ -269,24 +276,6 @@ class PlaybackCoordinator(
             }
     }
 
-    private fun startPositionTicker() {
-        positionTickerJob?.cancel()
-        positionTickerJob = null
-        positionTickerJob =
-            scope.launch {
-                while (isActive && playerGateway.isPlaying) {
-                    delay(MS_PER_SECOND)
-                    if (playerGateway.isPlaying) {
-                        _uiState.value =
-                            _uiState.value.copy(
-                                positionMs = playerGateway.currentPositionMs,
-                                durationMs = playerGateway.durationMs,
-                            )
-                    }
-                }
-            }
-    }
-
     private fun persistResumeAsync() {
         val mappingId = _uiState.value.activeMappingId ?: return
         persistJob =
@@ -315,5 +304,29 @@ class PlaybackCoordinator(
 
     companion object {
         private const val MS_PER_SECOND = 1_000L
+        private const val MIN_PLAYBACK_SPEED = 0.5f
+        private const val MAX_PLAYBACK_SPEED = 2.0f
+    }
+}
+
+private fun launchPositionTicker(
+    scope: CoroutineScope,
+    previousJob: Job?,
+    playerGateway: MediaPlayerGateway,
+    uiState: MutableStateFlow<PlaybackUiState>,
+    intervalMs: Long,
+): Job {
+    previousJob?.cancel()
+    return scope.launch {
+        while (isActive && playerGateway.isPlaying) {
+            delay(intervalMs)
+            if (playerGateway.isPlaying) {
+                uiState.value =
+                    uiState.value.copy(
+                        positionMs = playerGateway.currentPositionMs,
+                        durationMs = playerGateway.durationMs,
+                    )
+            }
+        }
     }
 }

@@ -21,6 +21,7 @@ data class PlaybackUiState(
     val trackCount: Int = 0,
     /** Display titles of the active queue (chapters/tracks), used by the full-screen player. */
     val queueTitles: List<String> = emptyList(),
+    val playbackSpeed: Float = 1.0f,
     val sleepTimer: SleepTimerState = SleepTimerState(),
     val lastError: TagPlayError? = null,
 )
@@ -64,4 +65,6 @@ interface MediaPlayerGateway {
     fun seekToPrevious()
 
     fun setVolume(volume: Float)
+
+    fun setPlaybackSpeed(speed: Float)
 }

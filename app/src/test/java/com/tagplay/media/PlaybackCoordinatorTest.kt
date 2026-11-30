@@ -107,7 +107,13 @@ class PlaybackCoordinatorTest {
             }
         }
 
+        var lastSpeed: Float = 1.0f
+
         override fun setVolume(volume: Float) = Unit
+
+        override fun setPlaybackSpeed(speed: Float) {
+            lastSpeed = speed
+        }
     }
 
     @Before
@@ -374,5 +380,26 @@ class PlaybackCoordinatorTest {
             // Must stay at 1_000L because ticker stopped on pause
             assertEquals(1_000L, coordinator.uiState.value.positionMs)
             coordinator.stop()
+        }
+
+    @Test
+    fun `setPlaybackSpeed clamps to safe range and updates uiState`() =
+        runTest {
+            val fakePlayer = FakePlayerGateway()
+            val coordinator =
+                PlaybackCoordinator(
+                    scope = backgroundScope,
+                    playerGateway = fakePlayer,
+                    repository = repository,
+                    volumeCapEnforcer = KidsVolumeCapEnforcer(null),
+                )
+            coordinator.setPlaybackSpeed(1.25f)
+            assertEquals(1.25f, fakePlayer.lastSpeed)
+            assertEquals(1.25f, coordinator.uiState.value.playbackSpeed)
+
+            coordinator.setPlaybackSpeed(9.0f)
+            assertEquals(2.0f, fakePlayer.lastSpeed)
+            coordinator.setPlaybackSpeed(0.1f)
+            assertEquals(0.5f, fakePlayer.lastSpeed)
         }
 }

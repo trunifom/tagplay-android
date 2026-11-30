@@ -23,6 +23,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.toColorInt
+import com.tagplay.domain.model.TagActionType
 import java.util.Locale
 
 private const val MS_PER_SECOND = 1000L
@@ -184,3 +185,19 @@ internal fun parseSafeColor(hex: String?): Color? {
         null
     }
 }
+
+/**
+ * Returns a child-friendly visual symbol for each [TagActionType] so tiles and library cards
+ * remain recognizable at a glance without mandatory reading.
+ */
+internal fun actionVisualSymbol(type: TagActionType): String =
+    when (type) {
+        TagActionType.LOCAL_AUDIO -> "🎵"
+        TagActionType.LOCAL_VIDEO -> "🎬"
+        TagActionType.LOCAL_FOLDER_PLAYLIST -> "📂"
+        TagActionType.YOUTUBE_VIDEO, TagActionType.YOUTUBE_MUSIC_TRACK, TagActionType.YOUTUBE_PLAYLIST -> "📺"
+        TagActionType.MODIFIER_SLEEP_TIMER -> "🌙"
+        TagActionType.MODIFIER_PLAYBACK_CONTROL -> "🎛"
+        TagActionType.MODIFIER_ADMIN_MODE -> "🛡"
+        TagActionType.WEBHOOK_HTTP -> "🔗"
+    }

@@ -68,10 +68,13 @@ object NowPlayingTestTags {
     fun sleepPreset(minutes: Int) = "np_sleep_preset_$minutes"
 
     fun chapter(index: Int) = "np_chapter_$index"
+
+    fun speedPreset(speed: Float) = "np_speed_${(speed * SPEED_PERCENT_SCALE).toInt()}"
 }
 
 /** Sleep-timer presets offered in the picker (minutes). */
 val SLEEP_TIMER_PRESETS_MIN: List<Int> = listOf(5, 15, 30, 45, 60)
+val PLAYBACK_SPEED_PRESETS: List<Float> = listOf(0.75f, 1.0f, 1.25f, 1.5f)
 
 /** Actions the sheet can trigger; all default to no-ops so previews/tests stay trivial. */
 data class NowPlayingActions(
@@ -80,6 +83,7 @@ data class NowPlayingActions(
     val onNext: () -> Unit = {},
     val onStop: () -> Unit = {},
     val onSeekTo: (Long) -> Unit = {},
+    val onSetPlaybackSpeed: (Float) -> Unit = {},
     val onSkipToTrack: (Int) -> Unit = {},
     val onStartSleepTimer: (minutes: Int, finishTrack: Boolean) -> Unit = { _, _ -> },
     val onCancelSleepTimer: () -> Unit = {},
@@ -126,6 +130,7 @@ fun NowPlayingSheet(
                 }
                 SeekSection(state, actions.onSeekTo)
                 TransportRow(state, actions)
+                SpeedRow(state.playbackSpeed, actions.onSetPlaybackSpeed)
                 if (state.isVideo) {
                     OutlinedButton(onClick = actions.onEnterPip, modifier = Modifier.testTag(NowPlayingTestTags.PIP)) {
                         Text(stringResource(R.string.adv_pip_btn))
@@ -141,6 +146,7 @@ fun NowPlayingSheet(
 }
 
 private const val VIDEO_ASPECT = 16f / 9f
+private const val SPEED_PERCENT_SCALE = 100
 
 /** Isolated so the Media3 unstable-API opt-in stays local to a single declaration. */
 @androidx.annotation.OptIn(UnstableApi::class)
@@ -197,6 +203,26 @@ private fun TransportRow(
         OutlinedButton(onClick = actions.onStop, modifier = Modifier.testTag(NowPlayingTestTags.STOP)) { Text("⏹") }
     }
 }
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SpeedRow(
+    currentSpeed: Float,
+    onSelectSpeed: (Float) -> Unit,
+) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        for (speed in PLAYBACK_SPEED_PRESETS) {
+            FilterChip(
+                selected = kotlin.math.abs(currentSpeed - speed) < SPEED_EPSILON,
+                onClick = { onSelectSpeed(speed) },
+                label = { Text("${speed}x") },
+                modifier = Modifier.testTag(NowPlayingTestTags.speedPreset(speed)),
+            )
+        }
+    }
+}
+
+private const val SPEED_EPSILON = 0.01f
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

@@ -19,6 +19,7 @@ data class AdvancedUiCallbacks(
     val onStartDefaultSleepTimer: () -> Unit = {},
     val onEnterVideoPip: () -> Unit = {},
     val onSeekTo: (Long) -> Unit = {},
+    val onSetPlaybackSpeed: (Float) -> Unit = {},
     val onSkipToTrack: (Int) -> Unit = {},
     val onStartSleepTimer: (Int, Boolean) -> Unit = { _, _ -> },
     val onCancelSleepTimer: () -> Unit = {},

@@ -1,5 +1,6 @@
 package com.tagplay.ui.advanced
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -91,6 +92,7 @@ fun AdvancedModeScreen(
                     onNext = callbacks.onNext,
                     onStop = callbacks.onStop,
                     onSeekTo = callbacks.onSeekTo,
+                    onSetPlaybackSpeed = callbacks.onSetPlaybackSpeed,
                     onSkipToTrack = callbacks.onSkipToTrack,
                     onStartSleepTimer = callbacks.onStartSleepTimer,
                     onCancelSleepTimer = callbacks.onCancelSleepTimer,
@@ -750,6 +752,7 @@ private fun LibraryMappingCard(
                     modifier = Modifier.weight(1f),
                 ) {
                     AccentColorBadge(hexColor = item.mapping.accentColorHex)
+                    Text(text = actionVisualSymbol(item.mapping.action.type))
                     Text(text = item.mapping.label, style = MaterialTheme.typography.titleMedium)
                 }
                 FilterChip(
@@ -813,7 +816,8 @@ private fun InspectorAndHelpTab(
         modifier =
             modifier
                 .fillMaxSize()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+                .padding(horizontal = 16.dp, vertical = 12.dp)
+                .testTag(AdvancedModeTestTags.INSPECTOR_LIST),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         if (showInspector) {
@@ -883,7 +887,13 @@ private fun InspectorAndHelpTab(
             }
         } else {
             items(history, key = { it.id }) { entry ->
-                Card(modifier = Modifier.fillMaxWidth()) {
+                Card(
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .clickable { onAssignInspectedTag(entry.tagKey) }
+                            .testTag(AdvancedModeTestTags.historyEntry(entry.id)),
+                ) {
                     Column(modifier = Modifier.padding(12.dp)) {
                         Text(
                             text = entry.labelSnapshot ?: entry.tagKey,

@@ -90,4 +90,19 @@ class NowPlayingSheetUiTest {
         composeRule.onNodeWithTag(NowPlayingTestTags.PIP).performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag(NowPlayingTestTags.VIDEO_SURFACE).assertDoesNotExist()
     }
+
+    @Test
+    fun `speed chips route selected playback speed`() {
+        var selectedSpeed = 1.0f
+        composeRule.setContent {
+            NowPlayingSheet(
+                state = baseState,
+                player = null,
+                defaultFinishTrack = true,
+                actions = NowPlayingActions(onSetPlaybackSpeed = { selectedSpeed = it }),
+            )
+        }
+        composeRule.onNodeWithTag(NowPlayingTestTags.speedPreset(1.25f)).performScrollTo().performClick()
+        assertEquals(1.25f, selectedSpeed)
+    }
 }

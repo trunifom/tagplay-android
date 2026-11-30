@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 ### Added
+- **Wiedergabegeschwindigkeit, visuelle Typ-Badges, interaktiver Scan-Verlauf & Room-Schema-Integritaetstest**:
+  - `MediaPlayerGateway.setPlaybackSpeed()` / `MediaControllerClient` / `PlaybackCoordinator.setPlaybackSpeed()` (`0.5x–2.0x`) + Schnellwahl-Chips (`0.75x`, `1.0x`, `1.25x`, `1.5x`) direkt im `NowPlayingSheet`.
+  - Kindgerechte Typ-Symbole (`actionVisualSymbol` fuer Audio, Video, Ordner, YouTube, Sleep-Timer, Steuerung, Admin, Webhook) in `KidsQuickTileButton` & `LibraryMappingCard`.
+  - Eintraege im Tab **Inspektor → Scan-Verlauf** sind antippbar und oeffnen direkt den Zuordnungs-/Bearbeitungsdialog fuer die jeweilige `tagKey`.
+  - Neuer `DatabaseSchemaIntegrityTest` prueft das exportierte Room-v1-Schema (`app/schemas/.../1.json`) inklusive aller 5 Tabellen gegen `TagPlayDatabase`.
+  - Verifikationsstand: **113/113 Tests gruen**, **0 Lint-Findings**, R8-Release-APK & GitHub-Actions-CI gruen.
 - **Live-Positions-Ticker, Bibliothek-Sortierung/Aktiv-Chip, Inspektor-Direktzuordnung & 0-Lint-Fix**:
   - `PlaybackCoordinator`: 1-Sekunden-Positionsticker (`positionTickerJob`) aktualisiert `positionMs` und `durationMs` live waehrend der Wiedergabe (stoppt sauber bei Pause/Stop/Fehler).
   - `AdvancedModeScreen` (`LibraryTab` & `InspectorAndHelpTab`): Sortier-Chips (`A–Z`, `Meistgespielt`, `Zuletzt`), `Aktiv`/`Pausiert`-Chip direkt auf jeder Karte sowie **Diesen Tag zuordnen** im NFC-Inspektor.

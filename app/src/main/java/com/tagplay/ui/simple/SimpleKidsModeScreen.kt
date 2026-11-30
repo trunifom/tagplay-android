@@ -69,6 +69,7 @@ import com.tagplay.domain.config.EffectiveAppConfig
 import com.tagplay.domain.config.ParentalGateType
 import com.tagplay.domain.error.Result
 import com.tagplay.media.PlaybackUiState
+import com.tagplay.ui.advanced.actionVisualSymbol
 import com.tagplay.ui.advanced.parseSafeColor
 import com.tagplay.ui.theme.LocalTagPlayTokens
 import kotlinx.coroutines.delay
@@ -456,7 +457,7 @@ private fun KidsQuickTileButton(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text(
-                text = if (isActive) "▶" else "♫",
+                text = if (isActive) "▶" else actionVisualSymbol(item.mapping.action.type),
                 style = MaterialTheme.typography.headlineLarge,
                 fontWeight = FontWeight.Bold,
             )

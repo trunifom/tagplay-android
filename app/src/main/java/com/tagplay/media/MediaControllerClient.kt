@@ -17,6 +17,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import java.util.concurrent.ExecutionException
 
+private const val MIN_SPEED = 0.5f
+private const val MAX_SPEED = 2.0f
+
 /**
  * Main-thread lifecycle holder for Jetpack Media3 MediaController:
  * - Connects in onStart() via MediaController.Builder.buildAsync().
@@ -166,5 +169,9 @@ class MediaControllerClient(
 
     override fun setVolume(volume: Float) {
         controller?.volume = volume.coerceIn(0f, 1f)
+    }
+
+    override fun setPlaybackSpeed(speed: Float) {
+        controller?.setPlaybackSpeed(speed.coerceIn(MIN_SPEED, MAX_SPEED))
     }
 }

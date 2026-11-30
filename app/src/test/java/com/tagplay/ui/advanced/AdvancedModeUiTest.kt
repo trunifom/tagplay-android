@@ -195,4 +195,17 @@ class AdvancedModeUiTest {
         composeRule.onNodeWithTag(AdvancedModeTestTags.INSPECTOR_ASSIGN_BUTTON).performClick()
         assertEquals("uid:E0040332350121E7", assignedKey)
     }
+
+    @Test
+    fun `tapping a history entry opens assignment for its tagKey`() {
+        var assignedKey: String? = null
+        renderAdvancedScreen(AdvancedUiCallbacks(onAssignInspectedTag = { assignedKey = it }))
+
+        composeRule.onNodeWithTag(AdvancedModeTestTags.TAB_INSPECTOR).performClick()
+        composeRule
+            .onNodeWithTag(AdvancedModeTestTags.INSPECTOR_LIST)
+            .performScrollToNode(hasTestTag(AdvancedModeTestTags.historyEntry(1L)))
+        composeRule.onNodeWithTag(AdvancedModeTestTags.historyEntry(1L)).performClick()
+        assertEquals("uid:E0040332350121E7", assignedKey)
+    }
 }
