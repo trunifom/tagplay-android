@@ -1,5 +1,10 @@
 package com.tagplay.ui.simple
 
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -42,6 +47,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -92,6 +98,7 @@ fun SimpleKidsModeScreen(
     onUnlockToAdvanced: () -> Unit,
     onClearError: () -> Unit,
     modifier: Modifier = Modifier,
+    isNfcActive: Boolean = false,
     mathChallengeFactory: () -> MathChallenge = { ParentalGateEngine.generateMathChallenge() },
 ) {
     val tokens = LocalTagPlayTokens.current
@@ -116,6 +123,7 @@ fun SimpleKidsModeScreen(
         ) {
             KidsHeaderBar(
                 lockButtonsMode = kidsConfig.lockButtonsMode,
+                isNfcActive = isNfcActive,
                 touchTargetDp = tokens.minTouchTargetDp,
                 cornerRadiusDp = tokens.cornerRadiusDp,
                 onRequestUnlock = {
@@ -219,6 +227,7 @@ fun SimpleKidsModeScreen(
 @Composable
 private fun KidsHeaderBar(
     lockButtonsMode: Boolean,
+    isNfcActive: Boolean,
     touchTargetDp: Dp,
     cornerRadiusDp: Dp,
     onRequestUnlock: () -> Unit,
@@ -238,17 +247,26 @@ private fun KidsHeaderBar(
                 } else {
                     stringResource(R.string.kids_nfc_ready_prompt)
                 }
-            Text(
-                text = statusText,
-                modifier =
-                    Modifier
-                        .padding(horizontal = 16.dp, vertical = 12.dp)
-                        .then(
-                            if (lockButtonsMode) Modifier.testTag(SimpleModeTestTags.LOCKED_BANNER) else Modifier,
-                        ),
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+            ) {
+                if (isNfcActive) {
+                    NfcPulseBadge()
+                }
+                Text(
+                    text = statusText,
+                    modifier =
+                        if (lockButtonsMode) {
+                            Modifier.testTag(SimpleModeTestTags.LOCKED_BANNER)
+                        } else {
+                            Modifier
+                        },
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+            }
         }
 
         OutlinedButton(
@@ -263,6 +281,28 @@ private fun KidsHeaderBar(
         }
     }
 }
+
+@Composable
+private fun NfcPulseBadge() {
+    val transition = rememberInfiniteTransition(label = "kids_nfc_pulse")
+    val pulseAlpha by transition.animateFloat(
+        initialValue = NFC_PULSE_MIN_ALPHA,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(NFC_PULSE_DURATION_MS), RepeatMode.Reverse),
+        label = "kids_nfc_alpha",
+    )
+    Text(
+        text = "📡",
+        style = MaterialTheme.typography.titleMedium,
+        modifier =
+            Modifier
+                .alpha(pulseAlpha)
+                .testTag(SimpleModeTestTags.NFC_PULSE_BADGE),
+    )
+}
+
+private const val NFC_PULSE_MIN_ALPHA = 0.4f
+private const val NFC_PULSE_DURATION_MS = 1_100
 
 @Composable
 private fun KidsNowPlayingCard(

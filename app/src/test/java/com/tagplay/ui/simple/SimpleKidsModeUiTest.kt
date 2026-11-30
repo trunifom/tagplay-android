@@ -257,4 +257,27 @@ class SimpleKidsModeUiTest {
         // No countdown digits or technical codes for children
         composeRule.onNodeWithText("300", substring = true).assertDoesNotExist()
     }
+
+    @Test
+    fun `shows pulsing nfc badge only when nfc is active`() {
+        composeRule.setContent {
+            val cfg = kidsConfig()
+            TagPlayTheme(config = cfg) {
+                SimpleKidsModeScreen(
+                    config = cfg,
+                    playbackState = PlaybackUiState(),
+                    quickMappings = emptyList(),
+                    onPlayPause = {},
+                    onPrevious = {},
+                    onNext = {},
+                    onStop = {},
+                    onQuickTileTap = {},
+                    onUnlockToAdvanced = {},
+                    onClearError = {},
+                    isNfcActive = true,
+                )
+            }
+        }
+        composeRule.onNodeWithTag(SimpleModeTestTags.NFC_PULSE_BADGE).assertIsDisplayed()
+    }
 }

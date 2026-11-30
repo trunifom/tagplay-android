@@ -143,6 +143,7 @@ class MainActivity : ComponentActivity() {
                     onStop = { container.playbackCoordinator.stop() },
                     onQuickTileTap = controller::executeStoredMapping,
                     onUnlockToAdvanced = ::switchToAdvancedMode,
+                    isNfcActive = availability == NfcAvailability.AVAILABLE,
                     onClearError = controller::dismissError,
                 )
             } else {

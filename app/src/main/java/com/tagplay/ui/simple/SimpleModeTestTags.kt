@@ -13,6 +13,7 @@ object SimpleModeTestTags {
     const val PARENTAL_SUBMIT = "parental_gate_submit"
     const val PARENTAL_ERROR = "parental_gate_error"
     const val SLEEP_MOON = "kids_sleep_moon"
+    const val NFC_PULSE_BADGE = "kids_nfc_pulse_badge"
 
     fun quickTile(id: String): String = "kids_tile_$id"
 }

@@ -39,6 +39,7 @@ object AdvancedModeTestTags {
     const val ASSIGN_LABEL_INPUT = "adv_assign_label_input"
     const val ASSIGN_YOUTUBE_URL_INPUT = "adv_assign_youtube_url_input"
     const val ASSIGN_FETCH_OEMBED_BUTTON = "adv_assign_fetch_oembed_btn"
+    const val ASSIGN_WEBHOOK_URL_INPUT = "adv_assign_webhook_url_input"
     const val ASSIGN_OEMBED_HINT = "adv_assign_oembed_hint"
     const val ASSIGN_ERROR_TEXT = "adv_assign_error_text"
     const val ASSIGN_SAVE_BUTTON = "adv_assign_save_btn"

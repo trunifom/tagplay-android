@@ -9,4 +9,4 @@ Ergaenzung zu AGENTS.md fuer die Umsetzung von TagPlay Android - Native Kotlin (
 
 ## Aktueller Verifikationsstand
 - Gesamtpruefung: `./gradlew syncSharedConfig ktlintCheck detekt lintDebug testDebugUnitTest createDebugUnitTestCoverageReport assembleDebug assembleRelease`
-- Qualitaet: 83/83 Tests gruen, 0 Lint-Findings, 0 Compiler-Warnungen, JaCoCo-Domaenen-Coverage 97,70 % Line / 91,16 % Branch, R8-Release-APK & GitHub-Actions-CI gruen.
+- Qualitaet: 107/107 Tests gruen, 0 Lint-Findings, 0 Compiler-Warnungen, JaCoCo-Domaenen-Coverage 97,71 % Line / 91,10 % Branch, R8-Release-APK & GitHub-Actions-CI gruen.

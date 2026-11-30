@@ -111,6 +111,7 @@ fun AdvancedModeScreen(
             onSaveMapping = callbacks.onSaveMapping,
             onFetchYouTubeTitle =
                 if (config.settings.media.fetchOEmbedMetadata) callbacks.onFetchYouTubeTitle else null,
+            webhooksEnabled = config.features.enableWebhooks,
         )
     }
 

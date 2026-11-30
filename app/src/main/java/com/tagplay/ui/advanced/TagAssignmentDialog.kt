@@ -74,6 +74,7 @@ fun TagAssignmentDialog(
     onDismiss: () -> Unit,
     onSaveMapping: (TagMapping) -> Unit,
     onFetchYouTubeTitle: (suspend (String) -> OEmbedMetadata?)? = null,
+    webhooksEnabled: Boolean = false,
 ) {
     val tagKeyState = rememberTextFieldState(initialText = seed.tagKey)
     val labelState = rememberTextFieldState(initialText = seed.initialLabel)
@@ -136,7 +137,7 @@ fun TagAssignmentDialog(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    for ((actionType, actionLabel) in ASSIGNABLE_ACTION_TYPES) {
+                    for ((actionType, actionLabel) in availableActionTypes(webhooksEnabled)) {
                         FilterChip(
                             selected = selectedType == actionType,
                             onClick = {
@@ -165,6 +166,7 @@ fun TagAssignmentDialog(
                     canFetchOEmbed = onFetchYouTubeTitle != null,
                     isFetchingOEmbed = isFetchingOEmbed,
                     oEmbedHint = oEmbedHint,
+                    webhooksEnabled = webhooksEnabled,
                     onRequestOEmbed = {
                         val fetcher = onFetchYouTubeTitle ?: return@AssignmentTargetInputs
                         scope.launch {
@@ -228,6 +230,7 @@ fun TagAssignmentDialog(
                             sleepTimerMinutes = sleepMinutes,
                             playbackControl = playbackControl,
                             accentColorHex = selectedAccentHex,
+                            webhooksEnabled = webhooksEnabled,
                             existingId = seed.existingId,
                             existingCreatedAt = seed.existingCreatedAt,
                         )
@@ -273,6 +276,7 @@ private fun AssignmentTargetInputs(
     canFetchOEmbed: Boolean,
     isFetchingOEmbed: Boolean,
     oEmbedHint: String?,
+    webhooksEnabled: Boolean,
     onRequestOEmbed: () -> Unit,
 ) {
     when (selectedType) {
@@ -361,11 +365,37 @@ private fun AssignmentTargetInputs(
         }
 
         TagActionType.WEBHOOK_HTTP -> {
-            Text(
-                text = "Webhooks sind nur ueber das Feature-Flag in features.flags.json aktivierbar.",
-                style = MaterialTheme.typography.bodySmall,
-            )
+            WebhookTargetInput(ytUrlState = ytUrlState, webhooksEnabled = webhooksEnabled)
         }
+    }
+}
+
+private fun availableActionTypes(webhooksEnabled: Boolean): List<Pair<TagActionType, String>> =
+    if (webhooksEnabled) {
+        ASSIGNABLE_ACTION_TYPES + (TagActionType.WEBHOOK_HTTP to "Webhook (HTTPS)")
+    } else {
+        ASSIGNABLE_ACTION_TYPES
+    }
+
+@Composable
+private fun WebhookTargetInput(
+    ytUrlState: androidx.compose.foundation.text.input.TextFieldState,
+    webhooksEnabled: Boolean,
+) {
+    if (webhooksEnabled) {
+        OutlinedTextField(
+            state = ytUrlState,
+            label = { Text("HTTPS-Webhook-URL (z. B. https://home.example/hook)") },
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .testTag(AdvancedModeTestTags.ASSIGN_WEBHOOK_URL_INPUT),
+        )
+    } else {
+        Text(
+            text = "Webhooks sind nur ueber das Feature-Flag in features.flags.json aktivierbar.",
+            style = MaterialTheme.typography.bodySmall,
+        )
     }
 }
 

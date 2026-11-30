@@ -30,6 +30,7 @@ data class TagAssignmentDraft(
     val resumePlayback: Boolean = true,
     val shuffle: Boolean = false,
     val accentColorHex: String? = null,
+    val webhooksEnabled: Boolean = false,
     val existingId: String? = null,
     val existingCreatedAt: String? = null,
 )
@@ -177,14 +178,23 @@ object TagAssignmentValidator {
             }
 
             TagActionType.WEBHOOK_HTTP -> {
-                Result.Err(
-                    TagPlayError.of(
-                        TagPlayErrorCode.ERR_CONFIG_VALUE_OUT_OF_RANGE,
-                        "Webhook assignments require feature flag configuration",
-                    ),
-                )
+                buildWebhookAction(draft)
             }
         }
+
+    private fun buildWebhookAction(draft: TagAssignmentDraft): DomainResult<TagAction> {
+        if (!draft.webhooksEnabled) {
+            return Result.Err(
+                TagPlayError.of(
+                    TagPlayErrorCode.ERR_CONFIG_VALUE_OUT_OF_RANGE,
+                    "Webhook assignments require feature flag configuration",
+                ),
+            )
+        }
+        val cleanUrl = draft.rawYouTubeUrl.trim()
+        WebhookUrlValidator.validate(cleanUrl)?.let { return Result.Err(it) }
+        return Result.Ok(TagAction(type = TagActionType.WEBHOOK_HTTP, url = cleanUrl))
+    }
 
     private fun buildLocalMediaAction(draft: TagAssignmentDraft): DomainResult<TagAction> {
         val media =

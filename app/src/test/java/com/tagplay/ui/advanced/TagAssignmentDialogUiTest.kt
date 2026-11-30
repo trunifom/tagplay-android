@@ -148,4 +148,36 @@ class TagAssignmentDialogUiTest {
         assertEquals(TagActionType.YOUTUBE_MUSIC_TRACK, result.action.type)
         assertEquals("#1565C0", result.accentColorHex)
     }
+
+    @Test
+    fun `allows webhook creation only when webhooksEnabled flag is active`() {
+        var saved: TagMapping? = null
+        composeRule.setContent {
+            TagPlayTheme(config = testConfig()) {
+                TagAssignmentDialog(
+                    seed = TagAssignmentSeed(tagKey = "uid:0485C85A402B80"),
+                    indexedMedia = emptyList(),
+                    safRoots = emptyList(),
+                    onDismiss = {},
+                    onSaveMapping = { saved = it },
+                    webhooksEnabled = true,
+                )
+            }
+        }
+        composeRule.onNodeWithTag(AdvancedModeTestTags.ASSIGN_LABEL_INPUT).performTextInput("Abendlicht")
+        composeRule
+            .onNodeWithTag(AdvancedModeTestTags.assignTypeChip(TagActionType.WEBHOOK_HTTP.name))
+            .performScrollTo()
+            .performClick()
+        composeRule
+            .onNodeWithTag(AdvancedModeTestTags.ASSIGN_WEBHOOK_URL_INPUT)
+            .performScrollTo()
+            .performTextInput("https://hook.example.com/scene")
+        composeRule.onNodeWithTag(AdvancedModeTestTags.ASSIGN_SAVE_BUTTON).performClick()
+
+        val result = saved
+        assertNotNull(result)
+        assertEquals(TagActionType.WEBHOOK_HTTP, result.action.type)
+        assertEquals("https://hook.example.com/scene", result.action.url)
+    }
 }

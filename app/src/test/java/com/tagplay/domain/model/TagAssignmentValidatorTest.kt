@@ -257,4 +257,34 @@ class TagAssignmentValidatorTest {
             )
         assertEquals(TagPlayErrorCode.ERR_CONFIG_VALUE_OUT_OF_RANGE, invalidColor.errorOrNull()?.code)
     }
+
+    @Test
+    fun `allows valid https webhook when feature flag enabled and rejects unsafe urls`() {
+        val ok =
+            TagAssignmentValidator.buildMapping(
+                TagAssignmentDraft(
+                    rawTagKey = "uid:0485C85A402B80",
+                    label = "Licht an",
+                    actionType = TagActionType.WEBHOOK_HTTP,
+                    rawYouTubeUrl = "https://home.example.com/hook",
+                    webhooksEnabled = true,
+                ),
+                "2026-11-30T12:00:00Z",
+            )
+        assertEquals(TagActionType.WEBHOOK_HTTP, ok.getOrNull()?.action?.type)
+        assertEquals("https://home.example.com/hook", ok.getOrNull()?.action?.url)
+
+        val insecure =
+            TagAssignmentValidator.buildMapping(
+                TagAssignmentDraft(
+                    rawTagKey = "uid:0485C85A402B80",
+                    label = "Licht an",
+                    actionType = TagActionType.WEBHOOK_HTTP,
+                    rawYouTubeUrl = "http://home.example.com/hook",
+                    webhooksEnabled = true,
+                ),
+                "2026-11-30T12:00:00Z",
+            )
+        assertEquals(TagPlayErrorCode.ERR_YT_INVALID_URL, insecure.errorOrNull()?.code)
+    }
 }
