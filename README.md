@@ -9,6 +9,11 @@ Sie liest NDEF- und Non-NDEF-Bestands-Tags auf 13,56 MHz (NTAG-Sticker, alte Hot
 - Fuer Projektleitung: docs/project-management/README.md
 - Fuer Software-Architekten: docs/architecture/README.md
 
+## Git-Server-Repository
+- GitHub: https://github.com/trunifom/tagplay-android.git (remote `origin`, Branch `main`)
+- Schwesterprojekt: https://github.com/trunifom/tagplay-web.git (eigener Ordner `tagplay-web`, eigenes Repo)
+- KI-Agenten committen nur lokal und pushen niemals; gepusht wird manuell (siehe docs/ai-agents/03-git-workflow.md).
+
 ## Build & Test in VS Code (ab Task P2-01)
 Voraussetzungen: JDK 17, Android SDK Command-Line Tools, adb.
 ```bat
