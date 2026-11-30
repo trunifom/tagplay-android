@@ -42,6 +42,7 @@ class PlaybackCoordinator(
         }
 
     private var resumeSaverJob: Job? = null
+    private var positionTickerJob: Job? = null
     private var persistJob: Job? = null
     private var currentQueue: List<PlayableQueueItem> = emptyList()
 
@@ -97,6 +98,7 @@ class PlaybackCoordinator(
             )
 
         startPeriodicResumeSaving(mappingId, config.settings.media.resumeSaveIntervalSec)
+        startPositionTicker()
         return Result.Ok(Unit)
     }
 
@@ -111,9 +113,12 @@ class PlaybackCoordinator(
     fun play() {
         playerGateway.play()
         _uiState.value = _uiState.value.copy(isPlaying = true, lastError = null)
+        startPositionTicker()
     }
 
     fun pause() {
+        positionTickerJob?.cancel()
+        positionTickerJob = null
         playerGateway.pause()
         _uiState.value = _uiState.value.copy(isPlaying = false, positionMs = playerGateway.currentPositionMs)
         persistResumeAsync()
@@ -127,7 +132,10 @@ class PlaybackCoordinator(
 
     fun stop() {
         persistResumeAsync()
-        stopResumeSaver()
+        resumeSaverJob?.cancel()
+        resumeSaverJob = null
+        positionTickerJob?.cancel()
+        positionTickerJob = null
         sleepTimerController.cancel()
         playerGateway.stop()
         currentQueue = emptyList()
@@ -210,7 +218,11 @@ class PlaybackCoordinator(
                 positionMs = playerGateway.currentPositionMs,
                 durationMs = playerGateway.durationMs,
             )
-        if (!isPlaying) {
+        if (isPlaying) {
+            startPositionTicker()
+        } else {
+            positionTickerJob?.cancel()
+            positionTickerJob = null
             persistResumeAsync()
         }
     }
@@ -230,6 +242,8 @@ class PlaybackCoordinator(
     }
 
     fun onPlaybackError(error: TagPlayError) {
+        positionTickerJob?.cancel()
+        positionTickerJob = null
         _uiState.value = _uiState.value.copy(isPlaying = false, lastError = error)
     }
 
@@ -241,7 +255,8 @@ class PlaybackCoordinator(
         mappingId: String,
         intervalSec: Int,
     ) {
-        stopResumeSaver()
+        resumeSaverJob?.cancel()
+        resumeSaverJob = null
         val intervalMs = (intervalSec.coerceAtLeast(1)) * MS_PER_SECOND
         resumeSaverJob =
             scope.launch {
@@ -254,9 +269,22 @@ class PlaybackCoordinator(
             }
     }
 
-    private fun stopResumeSaver() {
-        resumeSaverJob?.cancel()
-        resumeSaverJob = null
+    private fun startPositionTicker() {
+        positionTickerJob?.cancel()
+        positionTickerJob = null
+        positionTickerJob =
+            scope.launch {
+                while (isActive && playerGateway.isPlaying) {
+                    delay(MS_PER_SECOND)
+                    if (playerGateway.isPlaying) {
+                        _uiState.value =
+                            _uiState.value.copy(
+                                positionMs = playerGateway.currentPositionMs,
+                                durationMs = playerGateway.durationMs,
+                            )
+                    }
+                }
+            }
     }
 
     private fun persistResumeAsync() {

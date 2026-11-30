@@ -2,6 +2,7 @@ package com.tagplay
 
 import android.content.ContentResolver
 import android.net.Uri
+import androidx.core.net.toUri
 import com.tagplay.data.backup.BackupImportMode
 import com.tagplay.data.db.SafRootEntity
 import com.tagplay.domain.error.Result
@@ -62,7 +63,7 @@ class StorageActionsController(
         scope.launch {
             val res =
                 container.safFolderIndexer.indexFolderTree(
-                    Uri.parse(root.treeUri),
+                    root.treeUri.toUri(),
                     root.displayName,
                     Instant.now().toString(),
                 )
@@ -73,7 +74,7 @@ class StorageActionsController(
     /** Removes the folder, cascades its media index and releases the persisted URI grant. */
     fun removeFolder(root: SafRootEntity) {
         scope.launch {
-            val res = container.safFolderIndexer.removeFolderRoot(Uri.parse(root.treeUri))
+            val res = container.safFolderIndexer.removeFolderRoot(root.treeUri.toUri())
             if (res is Result.Err) onError("SAF", res.error)
         }
     }

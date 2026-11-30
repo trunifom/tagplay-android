@@ -194,6 +194,7 @@ fun AdvancedModeScreen(
                         onPlayMapping = callbacks.onPlayMapping,
                         onOpenNewMapping = callbacks.onOpenNewMapping,
                         onEditMapping = callbacks.onEditMapping,
+                        onToggleMappingEnabled = callbacks.onToggleMappingEnabled,
                         onReviewRelinkCandidates = { relinkTarget = it },
                         onDeleteMapping = callbacks.onDeleteMapping,
                         onRunRelink = callbacks.onRunRelink,
@@ -206,6 +207,7 @@ fun AdvancedModeScreen(
                         showInspector = config.settings.debug.showTagInspector,
                         lastInspectedTag = lastInspectedTag,
                         history = history,
+                        onAssignInspectedTag = callbacks.onAssignInspectedTag,
                         modifier = Modifier.weight(1f),
                     )
                 }
@@ -517,12 +519,22 @@ private enum class LibraryFilter {
     RELINK,
 }
 
+private enum class LibrarySortOrder(
+    val key: String,
+    val label: String,
+) {
+    NAME("name", "A–Z"),
+    MOST_PLAYED("plays", "Meistgespielt"),
+    RECENT("recent", "Zuletzt"),
+}
+
 @Composable
 private fun LibraryTab(
     mappings: List<StoredTagMapping>,
     onPlayMapping: (StoredTagMapping) -> Unit,
     onOpenNewMapping: () -> Unit,
     onEditMapping: (StoredTagMapping) -> Unit,
+    onToggleMappingEnabled: (StoredTagMapping) -> Unit,
     onReviewRelinkCandidates: (StoredTagMapping) -> Unit,
     onDeleteMapping: (String) -> Unit,
     onRunRelink: () -> Unit,
@@ -530,6 +542,7 @@ private fun LibraryTab(
 ) {
     val searchState = rememberTextFieldState()
     var filter by remember { mutableStateOf(LibraryFilter.ALL) }
+    var sortOrder by remember { mutableStateOf(LibrarySortOrder.NAME) }
     val query =
         searchState.text
             .toString()
@@ -537,46 +550,7 @@ private fun LibraryTab(
             .lowercase()
 
     val unresolvedCount = mappings.count { it.relinkStatus != RelinkStatus.LINKED }
-    val filtered =
-        mappings.filter { item ->
-            val matchesQuery =
-                query.isEmpty() ||
-                    item.mapping.label
-                        .lowercase()
-                        .contains(query) ||
-                    item.mapping.tagKey
-                        .lowercase()
-                        .contains(query)
-            val matchesFilter =
-                when (filter) {
-                    LibraryFilter.ALL -> {
-                        true
-                    }
-
-                    LibraryFilter.LOCAL -> {
-                        item.mapping.action.type in
-                            setOf(
-                                TagActionType.LOCAL_AUDIO,
-                                TagActionType.LOCAL_VIDEO,
-                                TagActionType.LOCAL_FOLDER_PLAYLIST,
-                            )
-                    }
-
-                    LibraryFilter.YOUTUBE -> {
-                        item.mapping.action.type in
-                            setOf(
-                                TagActionType.YOUTUBE_VIDEO,
-                                TagActionType.YOUTUBE_MUSIC_TRACK,
-                                TagActionType.YOUTUBE_PLAYLIST,
-                            )
-                    }
-
-                    LibraryFilter.RELINK -> {
-                        item.relinkStatus != RelinkStatus.LINKED
-                    }
-                }
-            matchesQuery && matchesFilter
-        }
+    val filtered = filterAndSortMappings(mappings, query, filter, sortOrder)
 
     Column(
         modifier =
@@ -629,6 +603,17 @@ private fun LibraryTab(
             )
         }
 
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            for (option in LibrarySortOrder.entries) {
+                FilterChip(
+                    selected = sortOrder == option,
+                    onClick = { sortOrder = option },
+                    label = { Text(option.label) },
+                    modifier = Modifier.testTag(AdvancedModeTestTags.librarySortChip(option.key)),
+                )
+            }
+        }
+
         if (unresolvedCount > 0) {
             Card(
                 modifier =
@@ -661,74 +646,155 @@ private fun LibraryTab(
             Text(text = stringResource(R.string.lib_empty), style = MaterialTheme.typography.bodyMedium)
         } else {
             LazyColumn(
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f).testTag(AdvancedModeTestTags.LIBRARY_LIST),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 items(filtered, key = { it.mapping.id }) { item ->
-                    Card(
-                        modifier =
-                            Modifier
-                                .fillMaxWidth()
-                                .testTag(AdvancedModeTestTags.mappingRow(item.mapping.id)),
-                    ) {
-                        Column(
-                            modifier =
-                                Modifier
-                                    .fillMaxWidth()
-                                    .padding(12.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp),
-                        ) {
-                            Row(
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                AccentColorBadge(hexColor = item.mapping.accentColorHex)
-                                Text(text = item.mapping.label, style = MaterialTheme.typography.titleMedium)
-                            }
-                            Text(
-                                text = "${item.mapping.action.type.name} • ${item.mapping.tagKey}",
-                                style = MaterialTheme.typography.bodySmall,
-                                fontFamily = FontFamily.Monospace,
-                            )
-                            if (item.relinkStatus != RelinkStatus.LINKED) {
-                                Text(
-                                    text = "Re-Link: ${item.relinkStatus.name}",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.error,
-                                )
-                            }
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                TextButton(onClick = { onPlayMapping(item) }) {
-                                    Text(text = stringResource(R.string.action_play))
-                                }
-                                if (item.relinkStatus == RelinkStatus.NEEDS_CONFIRMATION &&
-                                    item.relinkCandidates.isNotEmpty()
-                                ) {
-                                    TextButton(
-                                        onClick = { onReviewRelinkCandidates(item) },
-                                        modifier =
-                                            Modifier.testTag(
-                                                AdvancedModeTestTags.relinkCandidatesButton(item.mapping.id),
-                                            ),
-                                    ) {
-                                        Text("Kandidaten (${item.relinkCandidates.size})")
-                                    }
-                                }
-                                TextButton(
-                                    onClick = { onEditMapping(item) },
-                                    modifier =
-                                        Modifier.testTag(
-                                            AdvancedModeTestTags.editMappingButton(item.mapping.id),
-                                        ),
-                                ) {
-                                    Text("Bearbeiten")
-                                }
-                                TextButton(onClick = { onDeleteMapping(item.mapping.id) }) {
-                                    Text(text = stringResource(R.string.action_delete))
-                                }
-                            }
-                        }
+                    LibraryMappingCard(
+                        item = item,
+                        onPlay = { onPlayMapping(item) },
+                        onEdit = { onEditMapping(item) },
+                        onToggleEnabled = { onToggleMappingEnabled(item) },
+                        onReviewCandidates = { onReviewRelinkCandidates(item) },
+                        onDelete = { onDeleteMapping(item.mapping.id) },
+                    )
+                }
+            }
+        }
+    }
+}
+
+private fun filterAndSortMappings(
+    mappings: List<StoredTagMapping>,
+    query: String,
+    filter: LibraryFilter,
+    sortOrder: LibrarySortOrder,
+): List<StoredTagMapping> {
+    val filtered =
+        mappings.filter { item ->
+            val matchesQuery =
+                query.isEmpty() ||
+                    item.mapping.label
+                        .lowercase()
+                        .contains(query) ||
+                    item.mapping.tagKey
+                        .lowercase()
+                        .contains(query)
+            val matchesFilter =
+                when (filter) {
+                    LibraryFilter.ALL -> {
+                        true
                     }
+
+                    LibraryFilter.LOCAL -> {
+                        item.mapping.action.type in
+                            setOf(
+                                TagActionType.LOCAL_AUDIO,
+                                TagActionType.LOCAL_VIDEO,
+                                TagActionType.LOCAL_FOLDER_PLAYLIST,
+                            )
+                    }
+
+                    LibraryFilter.YOUTUBE -> {
+                        item.mapping.action.type in
+                            setOf(
+                                TagActionType.YOUTUBE_VIDEO,
+                                TagActionType.YOUTUBE_MUSIC_TRACK,
+                                TagActionType.YOUTUBE_PLAYLIST,
+                            )
+                    }
+
+                    LibraryFilter.RELINK -> {
+                        item.relinkStatus != RelinkStatus.LINKED
+                    }
+                }
+            matchesQuery && matchesFilter
+        }
+    return when (sortOrder) {
+        LibrarySortOrder.NAME -> filtered.sortedBy { it.mapping.label.lowercase() }
+        LibrarySortOrder.MOST_PLAYED -> filtered.sortedByDescending { it.playCount }
+        LibrarySortOrder.RECENT -> filtered.sortedByDescending { it.lastPlayedAt ?: it.mapping.updatedAt }
+    }
+}
+
+@Composable
+private fun LibraryMappingCard(
+    item: StoredTagMapping,
+    onPlay: () -> Unit,
+    onEdit: () -> Unit,
+    onToggleEnabled: () -> Unit,
+    onReviewCandidates: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    Card(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .testTag(AdvancedModeTestTags.mappingRow(item.mapping.id)),
+    ) {
+        Column(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.weight(1f),
+                ) {
+                    AccentColorBadge(hexColor = item.mapping.accentColorHex)
+                    Text(text = item.mapping.label, style = MaterialTheme.typography.titleMedium)
+                }
+                FilterChip(
+                    selected = item.mapping.enabled,
+                    onClick = onToggleEnabled,
+                    label = { Text(if (item.mapping.enabled) "Aktiv" else "Pausiert") },
+                    modifier = Modifier.testTag(AdvancedModeTestTags.toggleMappingSwitch(item.mapping.id)),
+                )
+            }
+            Text(
+                text =
+                    buildString {
+                        append("${item.mapping.action.type.name} • ${item.mapping.tagKey}")
+                        if (item.playCount > 0) append(" • ${item.playCount}x")
+                    },
+                style = MaterialTheme.typography.bodySmall,
+                fontFamily = FontFamily.Monospace,
+            )
+            if (item.relinkStatus != RelinkStatus.LINKED) {
+                Text(
+                    text = "Re-Link: ${item.relinkStatus.name}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TextButton(onClick = onPlay) {
+                    Text(text = stringResource(R.string.action_play))
+                }
+                if (item.relinkStatus == RelinkStatus.NEEDS_CONFIRMATION && item.relinkCandidates.isNotEmpty()) {
+                    TextButton(
+                        onClick = onReviewCandidates,
+                        modifier = Modifier.testTag(AdvancedModeTestTags.relinkCandidatesButton(item.mapping.id)),
+                    ) {
+                        Text("Kandidaten (${item.relinkCandidates.size})")
+                    }
+                }
+                TextButton(
+                    onClick = onEdit,
+                    modifier = Modifier.testTag(AdvancedModeTestTags.editMappingButton(item.mapping.id)),
+                ) {
+                    Text("Bearbeiten")
+                }
+                TextButton(onClick = onDelete) {
+                    Text(text = stringResource(R.string.action_delete))
                 }
             }
         }
@@ -740,6 +806,7 @@ private fun InspectorAndHelpTab(
     showInspector: Boolean,
     lastInspectedTag: NormalizedNfcTag?,
     history: List<ScanHistoryEntity>,
+    onAssignInspectedTag: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     LazyColumn(
@@ -772,6 +839,14 @@ private fun InspectorAndHelpTab(
                             Text("Bytes: ${lastInspectedTag.byteLength} | Hint: ${lastInspectedTag.techHint.name}")
                             Text("Random-UID (08): ${lastInspectedTag.isRandomUid}")
                             Text("Tech-List: ${lastInspectedTag.techList.joinToString(", ")}")
+                            if (!lastInspectedTag.isRandomUid) {
+                                Button(
+                                    onClick = { onAssignInspectedTag(lastInspectedTag.tagKey) },
+                                    modifier = Modifier.testTag(AdvancedModeTestTags.INSPECTOR_ASSIGN_BUTTON),
+                                ) {
+                                    Text("Diesen Tag zuordnen")
+                                }
+                            }
                         }
                     }
                 }

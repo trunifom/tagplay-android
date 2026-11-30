@@ -80,7 +80,10 @@
     <string name="settings_import_backup">JSON-v1-Backup importieren</string>
     <string name="settings_export_diag">Diagnose-Log exportieren</string>
     <string name="np_close">Schließen</string>
-    <string name="np_minutes">%1$d Min</string>
+    <plurals name="np_minutes">
+        <item quantity="one">%1$d Minute</item>
+        <item quantity="other">%1$d Minuten</item>
+    </plurals>
     <string name="np_finish_track">Aktuelles Kapitel noch zu Ende spielen</string>
     <string name="np_sleep_remaining">Sleep-Timer läuft: noch %1$s</string>
     <string name="np_sleep_cancel">Timer abbrechen</string>

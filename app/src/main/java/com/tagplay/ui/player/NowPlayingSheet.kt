@@ -36,6 +36,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -215,7 +216,7 @@ private fun SleepTimerPicker(
                     selected = minutes
                     actions.onStartSleepTimer(minutes, finishTrack)
                 },
-                label = { Text(stringResource(R.string.np_minutes, minutes)) },
+                label = { Text(pluralStringResource(R.plurals.np_minutes, minutes, minutes)) },
                 modifier = Modifier.testTag(NowPlayingTestTags.sleepPreset(minutes)),
             )
         }

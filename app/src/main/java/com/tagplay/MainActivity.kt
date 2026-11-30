@@ -269,6 +269,8 @@ class MainActivity : ComponentActivity() {
             onSaveMapping = controller::saveMapping,
             onDismissAssignment = { controller.openAssignment(null) },
             onFetchYouTubeTitle = ::fetchYouTubeTitle,
+            onToggleMappingEnabled = ::toggleMappingEnabled,
+            onAssignInspectedTag = ::assignInspectedTag,
             onDeleteMapping = { id -> lifecycleScope.launch { container.repository.deleteMapping(id) } },
             onRunRelink = {
                 lifecycleScope.launch { container.repository.relinkAllUnresolvedMappings(Instant.now().toString()) }
@@ -286,10 +288,7 @@ class MainActivity : ComponentActivity() {
             onResetAllSettings = { lifecycleScope.launch { container.configRepository.resetAll() } },
             onAddSafFolder = { openSafTreeLauncher.launch(null) },
             onExportBackup = { createBackupLauncher.launch("tagplay-backup-v1.json") },
-            onImportBackup = { mode ->
-                pendingImportMode = mode
-                openBackupLauncher.launch(arrayOf("application/json", "*/*"))
-            },
+            onImportBackup = ::launchBackupImport,
             storage =
                 StorageManagementActions(
                     onReindexFolder = controller.storage::reindexFolder,
@@ -319,6 +318,36 @@ class MainActivity : ComponentActivity() {
     ) {
         lifecycleScope.launch {
             container.repository.confirmRelinkCandidate(mappingId, candidate, Instant.now().toString())
+        }
+    }
+
+    private fun launchBackupImport(mode: BackupImportMode) {
+        pendingImportMode = mode
+        openBackupLauncher.launch(arrayOf("application/json", "*/*"))
+    }
+
+    private fun toggleMappingEnabled(stored: com.tagplay.data.db.StoredTagMapping) {
+        lifecycleScope.launch {
+            container.repository.upsertMapping(
+                stored.mapping.copy(
+                    enabled = !stored.mapping.enabled,
+                    updatedAt = Instant.now().toString(),
+                ),
+                stored.relinkStatus,
+            )
+        }
+    }
+
+    private fun assignInspectedTag(tagKey: String) {
+        lifecycleScope.launch {
+            val existing = container.repository.getMappingByTagKey(tagKey).getOrNull()
+            val seed =
+                if (existing != null) {
+                    TagAssignmentSeed.fromStoredMapping(existing)
+                } else {
+                    TagAssignmentSeed(tagKey = tagKey)
+                }
+            controller.openAssignment(seed)
         }
     }
 

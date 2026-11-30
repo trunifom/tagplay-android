@@ -340,4 +340,39 @@ class PlaybackCoordinatorTest {
             assertFalse(coordinator.uiState.value.sleepTimer.active)
             coordinator.stop()
         }
+
+    @Test
+    fun `position ticker updates uiState every second while playing and stops on pause`() =
+        runTest {
+            val fakePlayer = FakePlayerGateway()
+            val coordinator =
+                PlaybackCoordinator(
+                    scope = backgroundScope,
+                    playerGateway = fakePlayer,
+                    repository = repository,
+                    volumeCapEnforcer = KidsVolumeCapEnforcer(null),
+                    nowIsoProvider = { "2026-11-30T11:00:00Z" },
+                )
+            coordinator.playQueue(
+                mappingId = "map-tick",
+                tagKey = "uid:E004",
+                title = "Ticker",
+                items = listOf(PlayableQueueItem("content://doc/1", "Kapitel 1")),
+                resumePlayback = false,
+                config = testConfig(),
+            )
+            fakePlayer.currentPositionMs = 1_000L
+            testScheduler.advanceTimeBy(1_100L)
+            testScheduler.runCurrent()
+            assertEquals(1_000L, coordinator.uiState.value.positionMs)
+
+            coordinator.pause()
+            coordinator.flushResume()
+            fakePlayer.currentPositionMs = 9_999L
+            testScheduler.advanceTimeBy(2_000L)
+            testScheduler.runCurrent()
+            // Must stay at 1_000L because ticker stopped on pause
+            assertEquals(1_000L, coordinator.uiState.value.positionMs)
+            coordinator.stop()
+        }
 }

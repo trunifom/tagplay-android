@@ -23,6 +23,7 @@ object AdvancedModeTestTags {
     const val MINI_CONTROLLER = "adv_mini_controller"
     const val OPEN_PLAYER = "adv_open_player"
     const val LIBRARY_SEARCH_INPUT = "adv_library_search_input"
+    const val LIBRARY_LIST = "adv_library_list"
     const val RELINK_BANNER = "adv_relink_banner"
     const val TAG_INSPECTOR_CARD = "adv_tag_inspector_card"
     const val TONIE_HELP_CARD = "adv_tonie_help_card"
@@ -54,7 +55,13 @@ object AdvancedModeTestTags {
 
     fun mappingRow(id: String): String = "adv_mapping_$id"
 
+    const val INSPECTOR_ASSIGN_BUTTON = "adv_inspector_assign_btn"
+
     fun editMappingButton(id: String): String = "adv_edit_mapping_$id"
+
+    fun toggleMappingSwitch(id: String): String = "adv_toggle_mapping_$id"
+
+    fun librarySortChip(sortKey: String): String = "adv_lib_sort_$sortKey"
 
     fun relinkCandidatesButton(id: String): String = "adv_relink_candidates_$id"
 

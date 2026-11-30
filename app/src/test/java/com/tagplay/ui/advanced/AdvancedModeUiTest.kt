@@ -1,10 +1,12 @@
 package com.tagplay.ui.advanced
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import com.tagplay.data.db.SafRootEntity
 import com.tagplay.data.db.ScanHistoryEntity
@@ -32,6 +34,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
@@ -166,5 +169,30 @@ class AdvancedModeUiTest {
         composeRule.onNodeWithTag(AdvancedModeTestTags.SETTINGS_OVERRIDDEN_BADGE).assertIsDisplayed()
         composeRule.onNodeWithTag(AdvancedModeTestTags.SETTINGS_RESET_ALL).performClick()
         assertTrue(resetAllTriggered)
+    }
+
+    @Test
+    fun `library supports sorting and enable toggle and inspector allows direct tag assignment`() {
+        var toggledId: String? = null
+        var assignedKey: String? = null
+        renderAdvancedScreen(
+            AdvancedUiCallbacks(
+                onToggleMappingEnabled = { toggledId = it.mapping.id },
+                onAssignInspectedTag = { assignedKey = it },
+            ),
+        )
+
+        composeRule.onNodeWithTag(AdvancedModeTestTags.TAB_LIBRARY).performClick()
+        composeRule.onNodeWithTag(AdvancedModeTestTags.librarySortChip("plays")).performClick()
+        composeRule
+            .onNodeWithTag(AdvancedModeTestTags.LIBRARY_LIST)
+            .performScrollToNode(hasTestTag(AdvancedModeTestTags.mappingRow("map-pumuckl")))
+        composeRule.onNodeWithTag(AdvancedModeTestTags.toggleMappingSwitch("map-pumuckl")).performClick()
+        composeRule.waitForIdle()
+        assertEquals("map-pumuckl", toggledId)
+
+        composeRule.onNodeWithTag(AdvancedModeTestTags.TAB_INSPECTOR).performClick()
+        composeRule.onNodeWithTag(AdvancedModeTestTags.INSPECTOR_ASSIGN_BUTTON).performClick()
+        assertEquals("uid:E0040332350121E7", assignedKey)
     }
 }
