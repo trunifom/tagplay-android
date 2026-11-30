@@ -21,10 +21,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up JDK 21 (JVM 17 target)
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: "21"
@@ -46,7 +46,7 @@ jobs:
           "$SDKMANAGER" --sdk_root="$SDK_ROOT" "platforms;android-37.1" "build-tools;37.0.0" "platform-tools"
 
       - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@v6
 
       - name: Run Shared Config Sync, ktlint, detekt, Android Lint, Unit Tests & Debug APK
         run: ./gradlew syncSharedConfig ktlintCheck detekt lintDebug testDebugUnitTest createDebugUnitTestCoverageReport assembleDebug
@@ -126,7 +126,7 @@ jobs:
           ls -lh dist/
 
       - name: Upload Debug APK, Release APK & Quality Reports
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: tagplay-android-build-${{ github.run_number }}
           path: |
