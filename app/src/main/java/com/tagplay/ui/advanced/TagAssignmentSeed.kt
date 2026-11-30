@@ -20,6 +20,7 @@ data class TagAssignmentSeed(
     val initialFolderTreeUri: String? = null,
     val initialSleepMinutes: Int = DEFAULT_SLEEP_MINUTES,
     val initialControl: PlaybackControlCommand = PlaybackControlCommand.TOGGLE_PAUSE,
+    val initialAccentColorHex: String? = null,
     val existingId: String? = null,
     val existingCreatedAt: String? = null,
 ) {
@@ -52,6 +53,7 @@ data class TagAssignmentSeed(
                 initialFolderTreeUri = action.folderTreeUri,
                 initialSleepMinutes = action.durationMinutes ?: DEFAULT_SLEEP_MINUTES,
                 initialControl = action.playbackControl ?: PlaybackControlCommand.TOGGLE_PAUSE,
+                initialAccentColorHex = mapping.accentColorHex,
                 existingId = mapping.id,
                 existingCreatedAt = mapping.createdAt,
             )

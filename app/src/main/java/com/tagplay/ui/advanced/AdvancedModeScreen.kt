@@ -150,6 +150,9 @@ fun AdvancedModeScreen(
                         nfcAvailability = nfcAvailability,
                         tagIntentStatus = tagIntentStatus,
                         playbackState = playbackState,
+                        mappingCount = mappings.size,
+                        safFolderCount = safRoots.size,
+                        historyCount = history.size,
                         callbacks = callbacks,
                         modifier = Modifier.weight(1f),
                     )
@@ -284,6 +287,9 @@ private fun StartAndScanTab(
     nfcAvailability: NfcAvailability,
     tagIntentStatus: NfcTagIntentStatus,
     playbackState: PlaybackUiState,
+    mappingCount: Int,
+    safFolderCount: Int,
+    historyCount: Int,
     callbacks: AdvancedUiCallbacks,
     modifier: Modifier = Modifier,
 ) {
@@ -308,6 +314,14 @@ private fun StartAndScanTab(
                     Text(text = stringResource(R.string.adv_switch_kids_mode))
                 }
             }
+        }
+
+        item {
+            QuickStatsRow(
+                mappingCount = mappingCount,
+                safFolderCount = safFolderCount,
+                historyCount = historyCount,
+            )
         }
 
         item {
@@ -337,10 +351,13 @@ private fun StartAndScanTab(
         item {
             MediaMiniControllerCard(
                 playbackState = playbackState,
+                seekStepSeconds = config.settings.media.seekStepSeconds,
                 onPlayPause = callbacks.onPlayPause,
                 onPrevious = callbacks.onPrevious,
                 onNext = callbacks.onNext,
                 onStop = callbacks.onStop,
+                onSeekBackward = callbacks.onSeekBackward,
+                onSeekForward = callbacks.onSeekForward,
                 onStartSleepTimer = callbacks.onStartDefaultSleepTimer,
                 onEnterVideoPip = callbacks.onEnterVideoPip,
             )
@@ -375,10 +392,13 @@ private fun StartAndScanTab(
 @Composable
 private fun MediaMiniControllerCard(
     playbackState: PlaybackUiState,
+    seekStepSeconds: Int,
     onPlayPause: () -> Unit,
     onPrevious: () -> Unit,
     onNext: () -> Unit,
     onStop: () -> Unit,
+    onSeekBackward: () -> Unit,
+    onSeekForward: () -> Unit,
     onStartSleepTimer: () -> Unit,
     onEnterVideoPip: () -> Unit,
 ) {
@@ -398,6 +418,17 @@ private fun MediaMiniControllerCard(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
+            if (playbackState.durationMs > 0L || playbackState.isPlaying) {
+                PlaybackProgressSection(
+                    positionMs = playbackState.positionMs,
+                    durationMs = playbackState.durationMs,
+                    currentTrackIndex = playbackState.currentTrackIndex,
+                    trackCount = playbackState.trackCount,
+                    seekStepSeconds = seekStepSeconds,
+                    onSeekBackward = onSeekBackward,
+                    onSeekForward = onSeekForward,
+                )
+            }
             if (playbackState.sleepTimer.active) {
                 Text(
                     text = "Sleep-Timer: ${playbackState.sleepTimer.remainingSeconds} s",
@@ -595,7 +626,13 @@ private fun LibraryTab(
                                     .padding(12.dp),
                             verticalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
-                            Text(text = item.mapping.label, style = MaterialTheme.typography.titleMedium)
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                AccentColorBadge(hexColor = item.mapping.accentColorHex)
+                                Text(text = item.mapping.label, style = MaterialTheme.typography.titleMedium)
+                            }
                             Text(
                                 text = "${item.mapping.action.type.name} • ${item.mapping.tagKey}",
                                 style = MaterialTheme.typography.bodySmall,

@@ -137,9 +137,11 @@ class AdvancedModeUiTest {
         composeRule.onNodeWithText("ERR_NFC_RANDOM_UID", substring = true).assertIsDisplayed()
         composeRule.onNodeWithText("Schliessen").performClick()
         assertTrue(dismissedError)
+        composeRule.onNodeWithTag(AdvancedModeTestTags.QUICK_STATS_ROW).assertIsDisplayed()
         composeRule.onNodeWithTag(AdvancedModeTestTags.MINI_CONTROLLER).assertIsDisplayed()
         composeRule.onNodeWithTag(AdvancedModeTestTags.SWITCH_TO_KIDS_BUTTON).performClick()
         assertTrue(switchedToKids)
+        kotlin.test.assertEquals("02:05", formatDurationMmSs(125_000L))
 
         composeRule.onNodeWithTag(AdvancedModeTestTags.TAB_LIBRARY).performClick()
         composeRule.onNodeWithTag(AdvancedModeTestTags.RELINK_BANNER).assertIsDisplayed()

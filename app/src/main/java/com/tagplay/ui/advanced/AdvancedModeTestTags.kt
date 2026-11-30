@@ -46,6 +46,7 @@ object AdvancedModeTestTags {
     const val DIAG_DIALOG = "adv_diag_dialog"
     const val DIAG_CLEAR_BUTTON = "adv_diag_clear_btn"
     const val DIAG_EXPORT_BUTTON = "adv_diag_export_btn"
+    const val QUICK_STATS_ROW = "adv_quick_stats_row"
 
     fun simulatorPreset(id: String): String = "adv_sim_$id"
 
@@ -62,6 +63,8 @@ object AdvancedModeTestTags {
     fun diagFilterChip(levelKey: String): String = "adv_diag_filter_$levelKey"
 
     fun assignTypeChip(typeName: String): String = "adv_assign_type_$typeName"
+
+    fun assignAccentChip(colorKey: String): String = "adv_assign_accent_$colorKey"
 
     fun settingResetButton(dotPath: String): String = "adv_setting_reset_$dotPath"
 

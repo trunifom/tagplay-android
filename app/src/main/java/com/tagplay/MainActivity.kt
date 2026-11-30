@@ -199,6 +199,8 @@ class MainActivity : ComponentActivity() {
             onPrevious = { applyControl(PlaybackControlCommand.PREVIOUS) },
             onNext = { applyControl(PlaybackControlCommand.NEXT) },
             onStop = container.playbackCoordinator::stop,
+            onSeekBackward = { seekByStep(-1) },
+            onSeekForward = { seekByStep(1) },
             onStartDefaultSleepTimer = {
                 val mediaCfg = container.configRepository.config.value.settings.media
                 container.playbackCoordinator.startSleepTimer(
@@ -237,6 +239,11 @@ class MainActivity : ComponentActivity() {
             onExportDiagnostics = { createDiagnosticsLauncher.launch("tagplay-diagnostics.log") },
             onClearDiagnostics = container.diagnosticLogBuffer::clear,
         )
+
+    private fun seekByStep(direction: Int) {
+        val sec = container.configRepository.config.value.settings.media.seekStepSeconds
+        container.playbackCoordinator.seekRelative(direction * sec)
+    }
 
     private suspend fun fetchYouTubeTitle(rawUrl: String): com.tagplay.external.OEmbedMetadata? {
         val parsed =

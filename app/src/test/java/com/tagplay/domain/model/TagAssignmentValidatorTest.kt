@@ -230,4 +230,31 @@ class TagAssignmentValidatorTest {
             )
         assertEquals(TagPlayErrorCode.ERR_CONFIG_VALUE_OUT_OF_RANGE, webhookErr.errorOrNull()?.code)
     }
+
+    @Test
+    fun `validates optional hex accent color and normalizes uppercase`() {
+        val validColor =
+            TagAssignmentValidator.buildMapping(
+                TagAssignmentDraft(
+                    rawTagKey = "uid:0485C85A402B80",
+                    label = "Ozean-Karte",
+                    actionType = TagActionType.MODIFIER_ADMIN_MODE,
+                    accentColorHex = "#1565c0",
+                ),
+                "2026-11-30T12:00:00Z",
+            )
+        assertEquals("#1565C0", validColor.getOrNull()?.accentColorHex)
+
+        val invalidColor =
+            TagAssignmentValidator.buildMapping(
+                TagAssignmentDraft(
+                    rawTagKey = "uid:0485C85A402B80",
+                    label = "Bad Color",
+                    actionType = TagActionType.MODIFIER_ADMIN_MODE,
+                    accentColorHex = "not-a-color",
+                ),
+                "2026-11-30T12:00:00Z",
+            )
+        assertEquals(TagPlayErrorCode.ERR_CONFIG_VALUE_OUT_OF_RANGE, invalidColor.errorOrNull()?.code)
+    }
 }

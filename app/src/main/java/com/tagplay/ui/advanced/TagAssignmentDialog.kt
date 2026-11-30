@@ -87,6 +87,7 @@ fun TagAssignmentDialog(
     }
     var sleepMinutes by remember(seed) { mutableIntStateOf(seed.initialSleepMinutes) }
     var playbackControl by remember(seed) { mutableStateOf(seed.initialControl) }
+    var selectedAccentHex by remember(seed) { mutableStateOf(seed.initialAccentColorHex) }
     var validationError by remember { mutableStateOf<String?>(null) }
     var oEmbedHint by remember { mutableStateOf<String?>(null) }
     var isFetchingOEmbed by remember { mutableStateOf(false) }
@@ -192,6 +193,24 @@ fun TagAssignmentDialog(
                         }
                     },
                 )
+                Text(text = "Farbakzent (Kachel & Liste)", style = MaterialTheme.typography.labelLarge)
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    for ((hex, name) in TAG_ACCENT_PALETTE) {
+                        FilterChip(
+                            selected = selectedAccentHex == hex,
+                            onClick = { selectedAccentHex = hex },
+                            label = { Text(name) },
+                            leadingIcon = hex?.let { { AccentColorBadge(hexColor = it) } },
+                            modifier =
+                                Modifier.testTag(
+                                    AdvancedModeTestTags.assignAccentChip(hex ?: "default"),
+                                ),
+                        )
+                    }
+                }
             }
         },
         confirmButton = {
@@ -208,6 +227,7 @@ fun TagAssignmentDialog(
                             rawYouTubeUrl = ytUrlState.text.toString(),
                             sleepTimerMinutes = sleepMinutes,
                             playbackControl = playbackControl,
+                            accentColorHex = selectedAccentHex,
                             existingId = seed.existingId,
                             existingCreatedAt = seed.existingCreatedAt,
                         )

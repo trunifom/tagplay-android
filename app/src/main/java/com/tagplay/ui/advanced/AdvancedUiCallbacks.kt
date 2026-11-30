@@ -14,6 +14,8 @@ data class AdvancedUiCallbacks(
     val onPrevious: () -> Unit = {},
     val onNext: () -> Unit = {},
     val onStop: () -> Unit = {},
+    val onSeekBackward: () -> Unit = {},
+    val onSeekForward: () -> Unit = {},
     val onStartDefaultSleepTimer: () -> Unit = {},
     val onEnterVideoPip: () -> Unit = {},
     val onPlayMapping: (StoredTagMapping) -> Unit = {},

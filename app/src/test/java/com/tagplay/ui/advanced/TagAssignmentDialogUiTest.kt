@@ -136,11 +136,16 @@ class TagAssignmentDialogUiTest {
 
         composeRule.onNodeWithTag(AdvancedModeTestTags.ASSIGN_FETCH_OEMBED_BUTTON).performScrollTo().performClick()
         composeRule.onNodeWithTag(AdvancedModeTestTags.ASSIGN_OEMBED_HINT).performScrollTo().assertIsDisplayed()
+        composeRule
+            .onNodeWithTag(AdvancedModeTestTags.assignAccentChip("#1565C0"))
+            .performScrollTo()
+            .performClick()
         composeRule.onNodeWithTag(AdvancedModeTestTags.ASSIGN_SAVE_BUTTON).performClick()
 
         val result = saved
         assertNotNull(result)
         assertEquals("Pumuckl Titellied", result.label)
         assertEquals(TagActionType.YOUTUBE_MUSIC_TRACK, result.action.type)
+        assertEquals("#1565C0", result.accentColorHex)
     }
 }

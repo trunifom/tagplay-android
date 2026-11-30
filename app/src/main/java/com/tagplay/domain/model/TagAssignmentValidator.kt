@@ -29,6 +29,7 @@ data class TagAssignmentDraft(
     val playbackControl: PlaybackControlCommand = PlaybackControlCommand.TOGGLE_PAUSE,
     val resumePlayback: Boolean = true,
     val shuffle: Boolean = false,
+    val accentColorHex: String? = null,
     val existingId: String? = null,
     val existingCreatedAt: String? = null,
 )
@@ -41,7 +42,7 @@ data class TagAssignmentDraft(
  * - Rejects 4-byte UIDs with `08` prefix as [TagPlayErrorCode.ERR_NFC_RANDOM_UID] while
  *   allowing legitimate 7-byte UIDs starting with `08`.
  * - Validates and normalizes YouTube / YouTube Music URLs via [YouTubeUrlNormalizer].
- * - Rejects out-of-range sleep timer durations and missing local media targets.
+ * - Rejects out-of-range sleep timer durations, invalid hex accent colors, and missing local targets.
  */
 object TagAssignmentValidator {
     private const val MIN_SLEEP_MINUTES = 1
@@ -50,6 +51,7 @@ object TagAssignmentValidator {
     private const val RANDOM_UID_PREFIX = "08"
     private const val UID_PREFIX = "uid:"
     private val HEX_REGEX = Regex("^[0-9A-F]+$")
+    private val ACCENT_COLOR_REGEX = Regex("^#[0-9A-Fa-f]{6}$")
     private val youTubeNormalizer = YouTubeUrlNormalizer()
 
     /**
@@ -76,6 +78,16 @@ object TagAssignmentValidator {
             )
         }
 
+        val cleanAccent = draft.accentColorHex?.trim()?.takeIf { it.isNotEmpty() }
+        if (cleanAccent != null && !ACCENT_COLOR_REGEX.matches(cleanAccent)) {
+            return Result.Err(
+                TagPlayError.of(
+                    TagPlayErrorCode.ERR_CONFIG_VALUE_OUT_OF_RANGE,
+                    "Invalid accent color hex: $cleanAccent",
+                ),
+            )
+        }
+
         val action =
             when (val builtAction = buildAction(draft)) {
                 is Result.Ok -> builtAction.value
@@ -91,6 +103,7 @@ object TagAssignmentValidator {
                 enabled = true,
                 createdAt = draft.existingCreatedAt?.takeIf { it.isNotBlank() } ?: nowIso,
                 updatedAt = nowIso,
+                accentColorHex = cleanAccent?.uppercase(),
             ),
         )
     }
