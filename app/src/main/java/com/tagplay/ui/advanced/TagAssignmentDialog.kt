@@ -8,11 +8,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -21,6 +23,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -29,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import com.tagplay.R
 import com.tagplay.data.db.SafRootEntity
 import com.tagplay.domain.error.Result
+import com.tagplay.domain.error.TagPlayErrorCode
 import com.tagplay.domain.error.TagPlayErrorUiMapper
 import com.tagplay.domain.model.PlaybackControlCommand
 import com.tagplay.domain.model.TagActionType
@@ -36,6 +40,8 @@ import com.tagplay.domain.model.TagAssignmentDraft
 import com.tagplay.domain.model.TagAssignmentValidator
 import com.tagplay.domain.model.TagMapping
 import com.tagplay.domain.relink.IndexedMediaItem
+import com.tagplay.external.OEmbedMetadata
+import kotlinx.coroutines.launch
 import java.time.Instant
 
 private val ASSIGNABLE_ACTION_TYPES =
@@ -56,8 +62,8 @@ private const val MAX_VISIBLE_MEDIA_CHIPS = 12
  * Interactive Material 3 dialog for creating or editing an NFC [TagMapping].
  *
  * Uses Material 3 1.5 [rememberTextFieldState] inputs, delegates all domain rules to
- * [TagAssignmentValidator.buildMapping], and renders localized inline validation guidance via
- * [TagPlayErrorUiMapper].
+ * [TagAssignmentValidator.buildMapping], supports optional non-blocking YouTube oEmbed
+ * title auto-fill, and renders localized inline validation guidance via [TagPlayErrorUiMapper].
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -67,10 +73,12 @@ fun TagAssignmentDialog(
     safRoots: List<SafRootEntity>,
     onDismiss: () -> Unit,
     onSaveMapping: (TagMapping) -> Unit,
+    onFetchYouTubeTitle: (suspend (String) -> OEmbedMetadata?)? = null,
 ) {
     val tagKeyState = rememberTextFieldState(initialText = seed.tagKey)
     val labelState = rememberTextFieldState(initialText = seed.initialLabel)
     val ytUrlState = rememberTextFieldState(initialText = seed.initialYouTubeUrl)
+    val scope = rememberCoroutineScope()
 
     var selectedType by remember(seed) { mutableStateOf(seed.initialActionType) }
     var selectedMedia by remember(seed) { mutableStateOf(seed.initialMedia) }
@@ -80,6 +88,8 @@ fun TagAssignmentDialog(
     var sleepMinutes by remember(seed) { mutableIntStateOf(seed.initialSleepMinutes) }
     var playbackControl by remember(seed) { mutableStateOf(seed.initialControl) }
     var validationError by remember { mutableStateOf<String?>(null) }
+    var oEmbedHint by remember { mutableStateOf<String?>(null) }
+    var isFetchingOEmbed by remember { mutableStateOf(false) }
 
     val isEditMode = !seed.existingId.isNullOrBlank()
 
@@ -131,6 +141,7 @@ fun TagAssignmentDialog(
                             onClick = {
                                 selectedType = actionType
                                 validationError = null
+                                oEmbedHint = null
                             },
                             label = { Text(actionLabel) },
                             modifier = Modifier.testTag(AdvancedModeTestTags.assignTypeChip(actionType.name)),
@@ -150,6 +161,36 @@ fun TagAssignmentDialog(
                     onSelectSleepMinutes = { sleepMinutes = it },
                     playbackControl = playbackControl,
                     onSelectPlaybackControl = { playbackControl = it },
+                    canFetchOEmbed = onFetchYouTubeTitle != null,
+                    isFetchingOEmbed = isFetchingOEmbed,
+                    oEmbedHint = oEmbedHint,
+                    onRequestOEmbed = {
+                        val fetcher = onFetchYouTubeTitle ?: return@AssignmentTargetInputs
+                        scope.launch {
+                            isFetchingOEmbed = true
+                            oEmbedHint = null
+                            val meta = fetcher(ytUrlState.text.toString())
+                            isFetchingOEmbed = false
+                            when {
+                                meta == null -> {
+                                    oEmbedHint =
+                                        TagPlayErrorUiMapper
+                                            .presentCode(TagPlayErrorCode.ERR_YT_INVALID_URL)
+                                            .userMessage
+                                }
+
+                                !meta.title.isNullOrBlank() -> {
+                                    labelState.setTextAndPlaceCursorAtEnd(meta.title)
+                                    val author = meta.authorName?.let { " ($it)" }.orEmpty()
+                                    oEmbedHint = "Titel uebernommen: ${meta.title}$author"
+                                }
+
+                                meta.warning != null -> {
+                                    oEmbedHint = TagPlayErrorUiMapper.present(meta.warning).userMessage
+                                }
+                            }
+                        }
+                    },
                 )
             }
         },
@@ -209,6 +250,10 @@ private fun AssignmentTargetInputs(
     onSelectSleepMinutes: (Int) -> Unit,
     playbackControl: PlaybackControlCommand,
     onSelectPlaybackControl: (PlaybackControlCommand) -> Unit,
+    canFetchOEmbed: Boolean,
+    isFetchingOEmbed: Boolean,
+    oEmbedHint: String?,
+    onRequestOEmbed: () -> Unit,
 ) {
     when (selectedType) {
         TagActionType.LOCAL_AUDIO,
@@ -255,13 +300,12 @@ private fun AssignmentTargetInputs(
         TagActionType.YOUTUBE_MUSIC_TRACK,
         TagActionType.YOUTUBE_PLAYLIST,
         -> {
-            OutlinedTextField(
-                state = ytUrlState,
-                label = { Text("YouTube- oder YouTube-Music-Link") },
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .testTag(AdvancedModeTestTags.ASSIGN_YOUTUBE_URL_INPUT),
+            YouTubeTargetInput(
+                ytUrlState = ytUrlState,
+                canFetchOEmbed = canFetchOEmbed,
+                isFetchingOEmbed = isFetchingOEmbed,
+                oEmbedHint = oEmbedHint,
+                onRequestOEmbed = onRequestOEmbed,
             )
         }
 
@@ -302,5 +346,40 @@ private fun AssignmentTargetInputs(
                 style = MaterialTheme.typography.bodySmall,
             )
         }
+    }
+}
+
+@Composable
+private fun YouTubeTargetInput(
+    ytUrlState: androidx.compose.foundation.text.input.TextFieldState,
+    canFetchOEmbed: Boolean,
+    isFetchingOEmbed: Boolean,
+    oEmbedHint: String?,
+    onRequestOEmbed: () -> Unit,
+) {
+    OutlinedTextField(
+        state = ytUrlState,
+        label = { Text("YouTube- oder YouTube-Music-Link") },
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .testTag(AdvancedModeTestTags.ASSIGN_YOUTUBE_URL_INPUT),
+    )
+    if (canFetchOEmbed) {
+        OutlinedButton(
+            onClick = onRequestOEmbed,
+            enabled = !isFetchingOEmbed,
+            modifier = Modifier.testTag(AdvancedModeTestTags.ASSIGN_FETCH_OEMBED_BUTTON),
+        ) {
+            Text(if (isFetchingOEmbed) "Lade Titel…" else "Titel abrufen (oEmbed)")
+        }
+    }
+    oEmbedHint?.let { hint ->
+        Text(
+            text = hint,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.secondary,
+            modifier = Modifier.testTag(AdvancedModeTestTags.ASSIGN_OEMBED_HINT),
+        )
     }
 }

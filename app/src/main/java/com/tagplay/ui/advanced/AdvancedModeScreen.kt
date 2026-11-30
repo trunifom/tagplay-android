@@ -82,6 +82,8 @@ fun AdvancedModeScreen(
             safRoots = safRoots,
             onDismiss = callbacks.onDismissAssignment,
             onSaveMapping = callbacks.onSaveMapping,
+            onFetchYouTubeTitle =
+                if (config.settings.media.fetchOEmbedMetadata) callbacks.onFetchYouTubeTitle else null,
         )
     }
 

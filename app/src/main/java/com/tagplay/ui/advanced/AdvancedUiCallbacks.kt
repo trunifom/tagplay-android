@@ -21,6 +21,7 @@ data class AdvancedUiCallbacks(
     val onEditMapping: (StoredTagMapping) -> Unit = {},
     val onSaveMapping: (TagMapping) -> Unit = {},
     val onDismissAssignment: () -> Unit = {},
+    val onFetchYouTubeTitle: (suspend (String) -> com.tagplay.external.OEmbedMetadata?)? = null,
     val onDeleteMapping: (String) -> Unit = {},
     val onRunRelink: () -> Unit = {},
     val onConfirmRelinkCandidate: (String, RelinkCandidate) -> Unit = { _, _ -> },

@@ -215,6 +215,7 @@ class MainActivity : ComponentActivity() {
             onEditMapping = { controller.openAssignment(TagAssignmentSeed.fromStoredMapping(it)) },
             onSaveMapping = controller::saveMapping,
             onDismissAssignment = { controller.openAssignment(null) },
+            onFetchYouTubeTitle = ::fetchYouTubeTitle,
             onDeleteMapping = { id -> lifecycleScope.launch { container.repository.deleteMapping(id) } },
             onRunRelink = {
                 lifecycleScope.launch { container.repository.relinkAllUnresolvedMappings(Instant.now().toString()) }
@@ -236,6 +237,15 @@ class MainActivity : ComponentActivity() {
             onExportDiagnostics = { createDiagnosticsLauncher.launch("tagplay-diagnostics.log") },
             onClearDiagnostics = container.diagnosticLogBuffer::clear,
         )
+
+    private suspend fun fetchYouTubeTitle(rawUrl: String): com.tagplay.external.OEmbedMetadata? {
+        val parsed =
+            com.tagplay.domain.youtube
+                .YouTubeUrlNormalizer()
+                .normalize(rawUrl)
+                .getOrNull() ?: return null
+        return container.oEmbedClient.fetchMetadata(parsed)
+    }
 
     private fun confirmRelinkCandidate(
         mappingId: String,
