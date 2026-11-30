@@ -33,9 +33,17 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          SDKMANAGER="${ANDROID_SDK_ROOT:-$ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager"
-          yes | "$SDKMANAGER" --licenses > /dev/null || true
-          "$SDKMANAGER" "platforms;android-37.1" "build-tools;37.0.0" "platform-tools"
+          SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
+          SDKMANAGER=$(find "$SDK_ROOT/cmdline-tools" -maxdepth 3 -type f -name sdkmanager 2>/dev/null | head -n 1)
+          if [ -z "$SDKMANAGER" ]; then
+            echo "sdkmanager not found under $SDK_ROOT/cmdline-tools" >&2
+            exit 1
+          fi
+          echo "Using sdkmanager: $SDKMANAGER"
+          set +o pipefail
+          yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses > /dev/null 2>&1 || true
+          set -o pipefail
+          "$SDKMANAGER" --sdk_root="$SDK_ROOT" "platforms;android-37.1" "build-tools;37.0.0" "platform-tools"
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -81,13 +89,18 @@ jobs:
           EOF
 
       - name: Prepare Optional Release Keystore
-        if: ${{ secrets.KEYSTORE_BASE64 != '' }}
         shell: bash
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
         run: |
-          echo "$KEYSTORE_BASE64" | base64 --decode > "${RUNNER_TEMP}/tagplay-release.jks"
-          echo "TAGPLAY_KEYSTORE_PATH=${RUNNER_TEMP}/tagplay-release.jks" >> "$GITHUB_ENV"
+          set -euo pipefail
+          if [ -n "${KEYSTORE_BASE64:-}" ]; then
+            echo "$KEYSTORE_BASE64" | base64 --decode > "${RUNNER_TEMP}/tagplay-release.jks"
+            echo "TAGPLAY_KEYSTORE_PATH=${RUNNER_TEMP}/tagplay-release.jks" >> "$GITHUB_ENV"
+            echo "Release keystore configured from GitHub Secrets."
+          else
+            echo "No KEYSTORE_BASE64 secret configured; building unsigned R8 release APK."
+          fi
 
       - name: Build R8-Minified Release APK
         env:

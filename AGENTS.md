@@ -17,7 +17,7 @@ Dieses Repository implementiert App 2 (Phase 2: Tasks P2-01 bis P2-10) gemaess d
 4. SAF: Ordner-First (ACTION_OPEN_DOCUMENT_TREE), schnelle DocumentsContract-Abfragen statt DocumentFile, keine pauschalen Berechtigungen (READ_EXTERNAL_STORAGE/MANAGE_EXTERNAL_STORAGE/QUERY_ALL_PACKAGES).
 5. Alle Fehler ueber Result<T, TagPlayError>, keine ungefangenen Exceptions, >= 90 % Coverage im Domaenenkern.
 6. Nach jedem Task alle 4 Dokumentationen synchronisieren.
-7. Git: Niemals pushen (kein git push, auch nicht mit --force oder ueber Tools/API) - ausschliesslich lokal committen (nach jedem abgeschlossenen Task bzw. sinnvollen Teilschritt). Pushen macht immer der Mensch. Details: docs/ai-agents/03-git-workflow.md.
+7. Git: Nach jedem abgeschlossenen Task bzw. sinnvollen Teilschritt lokal mit ausfuehrlicher Commit-Nachricht committen. Im lokalen VS-Code-Betrieb niemals pushen; in Cloud-Umgebungen (Antigravity) ist Pushen nach kurzer Rueckfrage / expliziter Freigabe des Nutzers erlaubt (niemals ungefragt und niemals `--force`). Details: docs/ai-agents/03-git-workflow.md.
 
 ## Git-Server-Repository
 - GitHub (remote origin): https://github.com/trunifom/tagplay-android.git
