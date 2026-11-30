@@ -36,4 +36,5 @@ data class AdvancedUiCallbacks(
     val onExportBackup: () -> Unit = {},
     val onImportBackup: () -> Unit = {},
     val onExportDiagnostics: () -> Unit = {},
+    val onClearDiagnostics: () -> Unit = {},
 )

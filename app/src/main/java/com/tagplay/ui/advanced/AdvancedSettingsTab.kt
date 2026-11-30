@@ -57,10 +57,13 @@ fun AdvancedSettingsTab(
     onExportDiagnostics: () -> Unit,
     onSwitchToKidsMode: () -> Unit,
     modifier: Modifier = Modifier,
+    diagnosticEntries: List<com.tagplay.domain.diagnostics.DiagnosticLogEntry> = emptyList(),
+    onClearDiagnostics: () -> Unit = {},
 ) {
     val settings = config.settings
     val overrides = config.overriddenPaths
     var showPinDialog by remember { mutableStateOf(false) }
+    var showDiagnosticsDialog by remember { mutableStateOf(false) }
 
     if (showPinDialog) {
         ParentalPinSetupDialog(
@@ -70,6 +73,16 @@ fun AdvancedSettingsTab(
                 onUpdateSetting("kids.parentalGateType", JsonPrimitive("pin"))
                 showPinDialog = false
             },
+        )
+    }
+
+    if (showDiagnosticsDialog) {
+        DiagnosticsLogDialog(
+            entries = diagnosticEntries,
+            canExport = config.features.enableDiagnosticLogExport,
+            onClear = onClearDiagnostics,
+            onExport = onExportDiagnostics,
+            onDismiss = { showDiagnosticsDialog = false },
         )
     }
 
@@ -128,6 +141,7 @@ fun AdvancedSettingsTab(
                 onUpdateSetting = onUpdateSetting,
                 onResetSetting = onResetSetting,
                 onResetCategory = onResetCategory,
+                onOpenDiagnosticsViewer = { showDiagnosticsDialog = true },
                 onExportDiagnostics = onExportDiagnostics,
             )
         }
@@ -581,6 +595,7 @@ private fun DebugSettingsSection(
     onUpdateSetting: (String, JsonElement) -> Unit,
     onResetSetting: (String) -> Unit,
     onResetCategory: (String) -> Unit,
+    onOpenDiagnosticsViewer: () -> Unit,
     onExportDiagnostics: () -> Unit,
 ) {
     SettingsCategoryCard(
@@ -617,9 +632,17 @@ private fun DebugSettingsSection(
             text = "Aktuelle Ereignisse im Ringpuffer: $diagnosticEventCount / 500",
             style = MaterialTheme.typography.bodySmall,
         )
-        if (config.features.enableDiagnosticLogExport) {
-            OutlinedButton(onClick = onExportDiagnostics) {
-                Text(text = stringResource(R.string.settings_export_diag))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(
+                onClick = onOpenDiagnosticsViewer,
+                modifier = Modifier.testTag(AdvancedModeTestTags.DIAG_VIEW_BUTTON),
+            ) {
+                Text(text = "Log ansehen")
+            }
+            if (config.features.enableDiagnosticLogExport) {
+                OutlinedButton(onClick = onExportDiagnostics) {
+                    Text(text = stringResource(R.string.settings_export_diag))
+                }
             }
         }
     }

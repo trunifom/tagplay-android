@@ -70,6 +70,7 @@ fun AdvancedModeScreen(
     modifier: Modifier = Modifier,
     pendingAssignment: TagAssignmentSeed? = null,
     indexedMedia: List<com.tagplay.domain.relink.IndexedMediaItem> = emptyList(),
+    diagnosticEntries: List<com.tagplay.domain.diagnostics.DiagnosticLogEntry> = emptyList(),
 ) {
     var selectedTab by remember { mutableStateOf(AdvancedTab.START) }
     var relinkTarget by remember { mutableStateOf<StoredTagMapping?>(null) }
@@ -189,6 +190,8 @@ fun AdvancedModeScreen(
                         onExportDiagnostics = callbacks.onExportDiagnostics,
                         onSwitchToKidsMode = callbacks.onSwitchToKidsMode,
                         modifier = Modifier.weight(1f),
+                        diagnosticEntries = diagnosticEntries,
+                        onClearDiagnostics = callbacks.onClearDiagnostics,
                     )
                 }
             }

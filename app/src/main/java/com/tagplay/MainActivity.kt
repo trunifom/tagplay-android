@@ -143,6 +143,7 @@ class MainActivity : ComponentActivity() {
                     callbacks = buildAdvancedCallbacks(),
                     pendingAssignment = pendingAssignment,
                     indexedMedia = indexedMedia,
+                    diagnosticEntries = container.diagnosticLogBuffer.snapshot(),
                 )
             }
         }
@@ -233,6 +234,7 @@ class MainActivity : ComponentActivity() {
             onExportBackup = { createBackupLauncher.launch("tagplay-backup-v1.json") },
             onImportBackup = { openBackupLauncher.launch(arrayOf("application/json", "*/*")) },
             onExportDiagnostics = { createDiagnosticsLauncher.launch("tagplay-diagnostics.log") },
+            onClearDiagnostics = container.diagnosticLogBuffer::clear,
         )
 
     private fun confirmRelinkCandidate(

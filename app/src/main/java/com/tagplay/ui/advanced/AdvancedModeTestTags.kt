@@ -40,6 +40,10 @@ object AdvancedModeTestTags {
     const val ASSIGN_ERROR_TEXT = "adv_assign_error_text"
     const val ASSIGN_SAVE_BUTTON = "adv_assign_save_btn"
     const val RELINK_DIALOG = "adv_relink_dialog"
+    const val DIAG_VIEW_BUTTON = "adv_diag_view_btn"
+    const val DIAG_DIALOG = "adv_diag_dialog"
+    const val DIAG_CLEAR_BUTTON = "adv_diag_clear_btn"
+    const val DIAG_EXPORT_BUTTON = "adv_diag_export_btn"
 
     fun simulatorPreset(id: String): String = "adv_sim_$id"
 
@@ -52,6 +56,8 @@ object AdvancedModeTestTags {
     fun relinkCandidateRow(index: Int): String = "adv_relink_cand_row_$index"
 
     fun relinkCandidateSelect(index: Int): String = "adv_relink_cand_select_$index"
+
+    fun diagFilterChip(levelKey: String): String = "adv_diag_filter_$levelKey"
 
     fun assignTypeChip(typeName: String): String = "adv_assign_type_$typeName"
 
