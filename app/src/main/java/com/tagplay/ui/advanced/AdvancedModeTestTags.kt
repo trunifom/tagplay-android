@@ -39,12 +39,19 @@ object AdvancedModeTestTags {
     const val ASSIGN_YOUTUBE_URL_INPUT = "adv_assign_youtube_url_input"
     const val ASSIGN_ERROR_TEXT = "adv_assign_error_text"
     const val ASSIGN_SAVE_BUTTON = "adv_assign_save_btn"
+    const val RELINK_DIALOG = "adv_relink_dialog"
 
     fun simulatorPreset(id: String): String = "adv_sim_$id"
 
     fun mappingRow(id: String): String = "adv_mapping_$id"
 
     fun editMappingButton(id: String): String = "adv_edit_mapping_$id"
+
+    fun relinkCandidatesButton(id: String): String = "adv_relink_candidates_$id"
+
+    fun relinkCandidateRow(index: Int): String = "adv_relink_cand_row_$index"
+
+    fun relinkCandidateSelect(index: Int): String = "adv_relink_cand_select_$index"
 
     fun assignTypeChip(typeName: String): String = "adv_assign_type_$typeName"
 

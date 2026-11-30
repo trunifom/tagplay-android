@@ -184,4 +184,41 @@ class TagPlayDatabaseTest {
             database.safMediaDao().deleteRoot(root.treeUri)
             assertEquals(0, database.safMediaDao().countAllMedia())
         }
+
+    @Test
+    fun `confirmRelinkCandidate binds selected candidate and clears pending candidates`() =
+        runTest {
+            val ambiguous =
+                TagMapping(
+                    id = "m-confirm",
+                    tagKey = "uid:11223344556677",
+                    label = "Ambiguous Track",
+                    action = TagAction(type = TagActionType.LOCAL_AUDIO, relativePath = "Old/track.mp3"),
+                    createdAt = "2026-11-30T10:00:00Z",
+                    updatedAt = "2026-11-30T10:00:00Z",
+                )
+            val chosen =
+                com.tagplay.domain.relink.RelinkCandidate(
+                    documentUri = "content://tree/1/doc/chosen",
+                    rootTreeUri = "content://tree/1",
+                    relativePath = "New/track.mp3",
+                    fileName = "track.mp3",
+                    fileSizeBytes = 2048L,
+                )
+            repository.upsertMapping(ambiguous, relinkStatus = RelinkStatus.NEEDS_CONFIRMATION)
+
+            val confirmed = repository.confirmRelinkCandidate("m-confirm", chosen, "2026-11-30T12:30:00Z")
+            assertTrue(confirmed.isOk)
+
+            val reloaded = repository.getMappingByTagKey("uid:11223344556677").getOrNull()
+            assertEquals(RelinkStatus.LINKED, reloaded?.relinkStatus)
+            assertEquals("content://tree/1/doc/chosen", reloaded?.mapping?.action?.documentUri)
+            assertTrue(reloaded?.relinkCandidates.orEmpty().isEmpty())
+
+            val missingErr = repository.confirmRelinkCandidate("non-existent", chosen, "2026-11-30T12:30:00Z")
+            assertEquals(
+                com.tagplay.domain.error.TagPlayErrorCode.ERR_MEDIA_FILE_NOT_FOUND,
+                missingErr.errorOrNull()?.code,
+            )
+        }
 }

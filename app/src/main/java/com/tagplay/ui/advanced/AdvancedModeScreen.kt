@@ -72,6 +72,7 @@ fun AdvancedModeScreen(
     indexedMedia: List<com.tagplay.domain.relink.IndexedMediaItem> = emptyList(),
 ) {
     var selectedTab by remember { mutableStateOf(AdvancedTab.START) }
+    var relinkTarget by remember { mutableStateOf<StoredTagMapping?>(null) }
 
     if (pendingAssignment != null) {
         TagAssignmentDialog(
@@ -80,6 +81,17 @@ fun AdvancedModeScreen(
             safRoots = safRoots,
             onDismiss = callbacks.onDismissAssignment,
             onSaveMapping = callbacks.onSaveMapping,
+        )
+    }
+
+    relinkTarget?.let { target ->
+        RelinkConfirmationDialog(
+            stored = target,
+            onSelectCandidate = { candidate ->
+                callbacks.onConfirmRelinkCandidate(target.mapping.id, candidate)
+                relinkTarget = null
+            },
+            onDismiss = { relinkTarget = null },
         )
     }
 
@@ -146,6 +158,7 @@ fun AdvancedModeScreen(
                         onPlayMapping = callbacks.onPlayMapping,
                         onOpenNewMapping = callbacks.onOpenNewMapping,
                         onEditMapping = callbacks.onEditMapping,
+                        onReviewRelinkCandidates = { relinkTarget = it },
                         onDeleteMapping = callbacks.onDeleteMapping,
                         onRunRelink = callbacks.onRunRelink,
                         modifier = Modifier.weight(1f),
@@ -422,6 +435,7 @@ private fun LibraryTab(
     onPlayMapping: (StoredTagMapping) -> Unit,
     onOpenNewMapping: () -> Unit,
     onEditMapping: (StoredTagMapping) -> Unit,
+    onReviewRelinkCandidates: (StoredTagMapping) -> Unit,
     onDeleteMapping: (String) -> Unit,
     onRunRelink: () -> Unit,
     modifier: Modifier = Modifier,
@@ -592,6 +606,19 @@ private fun LibraryTab(
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 TextButton(onClick = { onPlayMapping(item) }) {
                                     Text(text = stringResource(R.string.action_play))
+                                }
+                                if (item.relinkStatus == RelinkStatus.NEEDS_CONFIRMATION &&
+                                    item.relinkCandidates.isNotEmpty()
+                                ) {
+                                    TextButton(
+                                        onClick = { onReviewRelinkCandidates(item) },
+                                        modifier =
+                                            Modifier.testTag(
+                                                AdvancedModeTestTags.relinkCandidatesButton(item.mapping.id),
+                                            ),
+                                    ) {
+                                        Text("Kandidaten (${item.relinkCandidates.size})")
+                                    }
                                 }
                                 TextButton(
                                     onClick = { onEditMapping(item) },

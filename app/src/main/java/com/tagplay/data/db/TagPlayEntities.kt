@@ -192,6 +192,15 @@ object EntityMappers {
             json.decodeFromString(ListSerializer(RelinkCandidate.serializer()), it)
         } ?: emptyList()
 
+    fun TagMappingEntity.decodeRelinkCandidates(): List<RelinkCandidate> {
+        val raw = relinkCandidatesJson ?: return emptyList()
+        return try {
+            json.decodeFromString(ListSerializer(RelinkCandidate.serializer()), raw)
+        } catch (_: kotlinx.serialization.SerializationException) {
+            emptyList()
+        }
+    }
+
     fun MediaIndexEntity.toDomain(): IndexedMediaItem =
         IndexedMediaItem(
             documentUri = documentUri,

@@ -2,6 +2,7 @@ package com.tagplay.ui.advanced
 
 import com.tagplay.data.db.StoredTagMapping
 import com.tagplay.domain.model.TagMapping
+import com.tagplay.domain.relink.RelinkCandidate
 import com.tagplay.nfc.SimulatedTagPreset
 import kotlinx.serialization.json.JsonElement
 
@@ -22,6 +23,7 @@ data class AdvancedUiCallbacks(
     val onDismissAssignment: () -> Unit = {},
     val onDeleteMapping: (String) -> Unit = {},
     val onRunRelink: () -> Unit = {},
+    val onConfirmRelinkCandidate: (String, RelinkCandidate) -> Unit = { _, _ -> },
     val onSimulatePreset: (SimulatedTagPreset) -> Unit = {},
     val onOpenNfcTagSettings: () -> Unit = {},
     val onDismissError: () -> Unit = {},

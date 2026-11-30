@@ -218,6 +218,7 @@ class MainActivity : ComponentActivity() {
             onRunRelink = {
                 lifecycleScope.launch { container.repository.relinkAllUnresolvedMappings(Instant.now().toString()) }
             },
+            onConfirmRelinkCandidate = ::confirmRelinkCandidate,
             onSimulatePreset = { debugSimulator.simulatePreset(it, container.configRepository.config.value) },
             onOpenNfcTagSettings = {
                 startActivity(container.nfcBackgroundLaunchManager.createTagIntentPreferenceSettingsIntent())
@@ -233,6 +234,15 @@ class MainActivity : ComponentActivity() {
             onImportBackup = { openBackupLauncher.launch(arrayOf("application/json", "*/*")) },
             onExportDiagnostics = { createDiagnosticsLauncher.launch("tagplay-diagnostics.log") },
         )
+
+    private fun confirmRelinkCandidate(
+        mappingId: String,
+        candidate: com.tagplay.domain.relink.RelinkCandidate,
+    ) {
+        lifecycleScope.launch {
+            container.repository.confirmRelinkCandidate(mappingId, candidate, Instant.now().toString())
+        }
+    }
 
     private fun applyControl(command: PlaybackControlCommand) {
         container.playbackCoordinator.applyPlaybackControl(command, container.configRepository.config.value)
