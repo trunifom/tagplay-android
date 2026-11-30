@@ -17,7 +17,7 @@
 - `syncSharedConfig` validiert vor jedem `preBuild` die sechs Projekt-Settingdateien in `config/*.json` gegen die Vertragsregeln und kopiert sie nach `app/src/main/assets/config/`.
 - Statische Pruefungen & Builds: `ktlintCheck`, `detekt` (`config/detekt.yml`), Android `lintDebug`, JUnit/Coroutines Unit-Tests (`testDebugUnitTest`), JaCoCo-Coverage (`createDebugUnitTestCoverageReport`), Debug- & R8-Release-Build.
 
-## 4. Implementierte Bausteine (Stand P2-05)
+## 4. Implementierte Bausteine (Stand P2-06)
 - `com.tagplay.domain.error`: Typisiertes `Result<T, TagPlayError>`, `TagPlayErrorCode` (26 Codes gemaess `errors.v1.schema.json`).
 - `com.tagplay.domain.config` & `com.tagplay.data.config`: 3-stufiges `ConfigRepository` (`StateFlow<EffectiveAppConfig>`), `ConfigMerger`, `ConfigValidator`, `AndroidAssetConfigLoader`, `DataStoreConfigOverrideStore`.
 - `com.tagplay.domain.nfc`: `NfcTagNormalizer` (inkl. `NfcV`-LSB->MSB-Inversion & 4-Byte-`08`-Random-UID-Schutz), `TagScanDebouncer`.
@@ -28,3 +28,4 @@
 - `com.tagplay.data.db` & `com.tagplay.data.backup`: Room 2.8.5 (`TagPlayDatabase`, Schema `app/schemas/.../1.json`, reine `suspend`/`Flow`-DAOs, `TagPlayRepository`), JSON-v1-`BackupManager` (Cross-App-PWA-Import & Export).
 - `com.tagplay.nfc`: `ReaderModeController` (`onResume`/`onPause`, Android 17 `onTagLost`), `TagRemovalMonitor` (API 30-36 Fallback), `NfcBackgroundLaunchManager` (`NfcBackgroundLaunchAlias`, `DISPATCH_NFC_MESSAGE`, Android 16 `isTagIntentAllowed()`), `NfcIntentHandler` (Rotationsschutz), `DebugTagSimulator`.
 - `com.tagplay.data.saf`: Ordner-First-`SafFolderIndexer` (`DocumentsContract`, `< 512`-Grant-Guard, `NaturalPathComparator`, Samsung-SAF-Fehlererkennung).
+- `com.tagplay.media`: `TagPlayPlaybackService` (`MediaSessionService`, `ExoPlayer`, AudioFocus, BecomingNoisy, WakeLock), `MediaControllerClient`, `PlaybackCoordinator` (Room-Resume, `SleepTimerController`, `KidsVolumeCapEnforcer`, `VideoPipHelper`, `MediaErrorMapper`).
