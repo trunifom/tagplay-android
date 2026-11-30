@@ -1,74 +1,252 @@
 package com.tagplay
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.lifecycleScope
+import com.tagplay.domain.config.UiMode
+import com.tagplay.domain.error.Result
+import com.tagplay.domain.error.TagPlayErrorCode
+import com.tagplay.domain.model.PlaybackControlCommand
+import com.tagplay.media.VideoPipHelper
+import com.tagplay.nfc.DebugTagSimulator
+import com.tagplay.nfc.NfcAvailability
+import com.tagplay.nfc.NfcTagIntentStatus
+import com.tagplay.nfc.ReaderModeController
+import com.tagplay.nfc.TagRemovalMonitor
+import com.tagplay.ui.advanced.AdvancedModeScreen
+import com.tagplay.ui.advanced.AdvancedUiCallbacks
+import com.tagplay.ui.simple.ScreenPinningHelper
+import com.tagplay.ui.simple.SimpleKidsModeScreen
+import com.tagplay.ui.theme.TagPlayTheme
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
+import java.time.Instant
 
 /**
- * Main activity hosting the Jetpack Compose Material 3 UI hierarchy.
+ * Main activity coordinating:
+ * - Foreground NFC ReaderMode strictly in onResume()/onPause().
+ * - Media3 MediaController strictly in onStart()/onStop() on the main thread.
+ * - Background NFC discovery intents & Android ACTION_SEND Share Target.
+ * - Live switching between Simple/Kids Mode and Advanced 4-Tab Mode.
  */
 class MainActivity : ComponentActivity() {
+    private val container: TagPlayAppContainer
+        get() = (application as TagPlayApplication).container
+
+    private lateinit var controller: MainActivityController
+    private lateinit var readerModeController: ReaderModeController
+    private lateinit var tagRemovalMonitor: TagRemovalMonitor
+    private lateinit var debugSimulator: DebugTagSimulator
+
+    private val nfcAvailability = MutableStateFlow(NfcAvailability.UNSUPPORTED)
+    private val tagIntentStatus = MutableStateFlow(NfcTagIntentStatus.NOT_APPLICABLE)
+
+    private val openSafTreeLauncher =
+        registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+            controller.handlePickedSafTree(uri)
+        }
+
+    private val createBackupLauncher =
+        registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+            controller.handleExportBackupUri(uri)
+        }
+
+    private val openBackupLauncher =
+        registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+            controller.handleImportBackupUri(uri)
+        }
+
+    private val createDiagnosticsLauncher =
+        registerForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri ->
+            controller.handleExportDiagnosticsUri(uri)
+        }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        setContent {
-            TagPlayBootstrapApp()
-        }
-    }
-}
 
-@Composable
-fun TagPlayBootstrapApp(modifier: Modifier = Modifier) {
-    MaterialTheme {
-        Scaffold(modifier = modifier.fillMaxSize()) { innerPadding ->
-            Surface(
-                modifier =
-                    Modifier
-                        .fillMaxSize()
-                        .padding(innerPadding),
-                color = MaterialTheme.colorScheme.background,
-            ) {
-                Column(
-                    modifier =
-                        Modifier
-                            .fillMaxSize()
-                            .padding(horizontal = 24.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Text(
-                        text = stringResource(R.string.home_placeholder_title),
-                        style = MaterialTheme.typography.headlineMedium,
-                        color = MaterialTheme.colorScheme.onBackground,
-                    )
-                    Text(
-                        text = stringResource(R.string.home_placeholder_subtitle),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
+        controller =
+            MainActivityController(
+                container = container,
+                contentResolver = contentResolver,
+                scope = lifecycleScope,
+                onSwitchToKidsMode = ::switchToKidsMode,
+                onSwitchToAdvancedMode = ::switchToAdvancedMode,
+            )
+        tagRemovalMonitor = TagRemovalMonitor(lifecycleScope)
+        readerModeController =
+            ReaderModeController(
+                adapterGateway = container.nfcAdapterGateway,
+                normalizer = container.nfcTagNormalizer,
+                onEvent = controller::handleNfcEvent,
+            )
+        debugSimulator = DebugTagSimulator(container.nfcTagNormalizer, controller::handleNfcEvent)
+
+        controller.processIncomingIntent(intent)
+        setContent { TagPlayRootContent() }
+    }
+
+    @Composable
+    private fun TagPlayRootContent() {
+        val config by container.configRepository.config.collectAsState()
+        val playbackState by container.playbackCoordinator.uiState.collectAsState()
+        val mappings by container.repository.observeMappings().collectAsState(initial = emptyList())
+        val history by container.repository
+            .observeRecentHistory(config.settings.storage.historyMaxEntries)
+            .collectAsState(initial = emptyList())
+        val safRoots by container.repository.observeSafRoots().collectAsState(initial = emptyList())
+        val currentError by controller.bannerError.collectAsState()
+        val inspected by controller.lastInspectedTag.collectAsState()
+        val availability by nfcAvailability.collectAsState()
+        val intentStatus by tagIntentStatus.collectAsState()
+
+        TagPlayTheme(config = config) {
+            if (config.settings.ui.mode == UiMode.SIMPLE) {
+                SimpleKidsModeScreen(
+                    config = config,
+                    playbackState = playbackState,
+                    quickMappings = mappings.filter { it.mapping.enabled },
+                    onPlayPause = { container.playbackCoordinator.togglePlayPause() },
+                    onPrevious = {
+                        container.playbackCoordinator.applyPlaybackControl(PlaybackControlCommand.PREVIOUS, config)
+                    },
+                    onNext = {
+                        container.playbackCoordinator.applyPlaybackControl(PlaybackControlCommand.NEXT, config)
+                    },
+                    onStop = { container.playbackCoordinator.stop() },
+                    onQuickTileTap = controller::executeStoredMapping,
+                    onUnlockToAdvanced = ::switchToAdvancedMode,
+                    onClearError = controller::dismissError,
+                )
+            } else {
+                AdvancedModeScreen(
+                    config = config,
+                    nfcAvailability = availability,
+                    tagIntentStatus = intentStatus,
+                    playbackState = playbackState,
+                    bannerError = currentError ?: playbackState.lastError,
+                    lastInspectedTag = inspected,
+                    mappings = mappings,
+                    history = history,
+                    safRoots = safRoots,
+                    diagnosticEventCount = container.diagnosticLogBuffer.snapshot().size,
+                    callbacks = buildAdvancedCallbacks(),
+                )
             }
         }
     }
-}
 
-@Preview(showBackground = true)
-@Composable
-private fun TagPlayBootstrapAppPreview() {
-    TagPlayBootstrapApp()
+    override fun onStart() {
+        super.onStart()
+        container.mediaControllerClient.onStart()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        val cfg = container.configRepository.config.value
+        nfcAvailability.value = readerModeController.availability()
+        readerModeController.onResume(this, cfg.settings.nfc)
+        tagIntentStatus.value =
+            when (val status = container.nfcBackgroundLaunchManager.checkTagIntentAllowance()) {
+                is Result.Ok -> {
+                    status.value
+                }
+
+                is Result.Err -> {
+                    if (status.error.code == TagPlayErrorCode.ERR_NFC_INTENT_BLOCKED_OS) {
+                        NfcTagIntentStatus.BLOCKED_BY_OS
+                    } else {
+                        NfcTagIntentStatus.NOT_APPLICABLE
+                    }
+                }
+            }
+    }
+
+    override fun onPause() {
+        readerModeController.onPause(this)
+        tagRemovalMonitor.stop()
+        super.onPause()
+    }
+
+    override fun onStop() {
+        lifecycleScope.launch { container.playbackCoordinator.flushResume() }
+        container.mediaControllerClient.onStop()
+        super.onStop()
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        controller.processIncomingIntent(intent)
+    }
+
+    private fun buildAdvancedCallbacks(): AdvancedUiCallbacks =
+        AdvancedUiCallbacks(
+            onPlayPause = { container.playbackCoordinator.togglePlayPause() },
+            onPrevious = {
+                container.playbackCoordinator.applyPlaybackControl(
+                    PlaybackControlCommand.PREVIOUS,
+                    container.configRepository.config.value,
+                )
+            },
+            onNext = {
+                container.playbackCoordinator.applyPlaybackControl(
+                    PlaybackControlCommand.NEXT,
+                    container.configRepository.config.value,
+                )
+            },
+            onStop = { container.playbackCoordinator.stop() },
+            onStartDefaultSleepTimer = {
+                val mediaCfg = container.configRepository.config.value.settings.media
+                container.playbackCoordinator.startSleepTimer(
+                    durationMinutes = mediaCfg.defaultSleepTimerMin,
+                    finishCurrentTrack = mediaCfg.sleepTimerFinishTrack,
+                )
+            },
+            onEnterVideoPip = {
+                val state = container.playbackCoordinator.uiState.value
+                VideoPipHelper.enterPipIfVideoPlaying(this, state.isVideo && state.isPlaying)
+            },
+            onPlayMapping = controller::executeStoredMapping,
+            onDeleteMapping = { id -> lifecycleScope.launch { container.repository.deleteMapping(id) } },
+            onRunRelink = {
+                lifecycleScope.launch {
+                    container.repository.relinkAllUnresolvedMappings(Instant.now().toString())
+                }
+            },
+            onSimulatePreset = { preset ->
+                debugSimulator.simulatePreset(preset, container.configRepository.config.value)
+            },
+            onOpenNfcTagSettings = {
+                startActivity(container.nfcBackgroundLaunchManager.createTagIntentPreferenceSettingsIntent())
+            },
+            onDismissError = controller::dismissError,
+            onSwitchToKidsMode = ::switchToKidsMode,
+            onUpdateSetting = controller::updateSettingOverride,
+            onResetCategory = { cat -> lifecycleScope.launch { container.configRepository.resetCategory(cat) } },
+            onResetAllSettings = { lifecycleScope.launch { container.configRepository.resetAll() } },
+            onAddSafFolder = { openSafTreeLauncher.launch(null) },
+            onExportBackup = { createBackupLauncher.launch("tagplay-backup-v1.json") },
+            onImportBackup = { openBackupLauncher.launch(arrayOf("application/json", "*/*")) },
+            onExportDiagnostics = { createDiagnosticsLauncher.launch("tagplay-diagnostics.log") },
+        )
+
+    private fun switchToKidsMode() {
+        controller.updateSettingOverride("ui.mode", kotlinx.serialization.json.JsonPrimitive("simple"))
+        if (container.configRepository.config.value.settings.kids.enableScreenPinningPrompt) {
+            ScreenPinningHelper.startScreenPinning(this)
+        }
+    }
+
+    private fun switchToAdvancedMode() {
+        ScreenPinningHelper.stopScreenPinning(this)
+        controller.updateSettingOverride("ui.mode", kotlinx.serialization.json.JsonPrimitive("advanced"))
+    }
 }

@@ -1,0 +1,31 @@
+package com.tagplay.ui.advanced
+
+import com.tagplay.data.db.StoredTagMapping
+import com.tagplay.nfc.SimulatedTagPreset
+import kotlinx.serialization.json.JsonElement
+
+/**
+ * Callback bundle passed from [com.tagplay.MainActivity] into [AdvancedModeScreen].
+ */
+data class AdvancedUiCallbacks(
+    val onPlayPause: () -> Unit = {},
+    val onPrevious: () -> Unit = {},
+    val onNext: () -> Unit = {},
+    val onStop: () -> Unit = {},
+    val onStartDefaultSleepTimer: () -> Unit = {},
+    val onEnterVideoPip: () -> Unit = {},
+    val onPlayMapping: (StoredTagMapping) -> Unit = {},
+    val onDeleteMapping: (String) -> Unit = {},
+    val onRunRelink: () -> Unit = {},
+    val onSimulatePreset: (SimulatedTagPreset) -> Unit = {},
+    val onOpenNfcTagSettings: () -> Unit = {},
+    val onDismissError: () -> Unit = {},
+    val onSwitchToKidsMode: () -> Unit = {},
+    val onUpdateSetting: (String, JsonElement) -> Unit = { _, _ -> },
+    val onResetCategory: (String) -> Unit = {},
+    val onResetAllSettings: () -> Unit = {},
+    val onAddSafFolder: () -> Unit = {},
+    val onExportBackup: () -> Unit = {},
+    val onImportBackup: () -> Unit = {},
+    val onExportDiagnostics: () -> Unit = {},
+)

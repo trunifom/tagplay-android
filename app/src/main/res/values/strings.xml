@@ -1,8 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">TagPlay</string>
-    <string name="home_placeholder_title">TagPlay Android</string>
-    <string name="home_placeholder_subtitle">Local-First NFC Media &amp; Action Player</string>
 
     <!-- Simple / Kids Mode -->
     <string name="kids_nfc_ready_prompt">Figur oder Karte auflegen</string>
@@ -28,4 +26,57 @@
     <string name="parental_gate_error_text">Antwort war leider nicht richtig.</string>
     <string name="parental_gate_confirm">Entsperren</string>
     <string name="action_cancel">Abbrechen</string>
+
+    <!-- Advanced Mode Tabs -->
+    <string name="tab_start">Start</string>
+    <string name="tab_library">Bibliothek</string>
+    <string name="tab_inspector">Inspektor</string>
+    <string name="tab_settings">Einstellungen</string>
+
+    <!-- Start & Scan -->
+    <string name="adv_switch_kids_mode">Kindermodus</string>
+    <string name="adv_nfc_ready">NFC Reader Mode aktiv (13,56 MHz)</string>
+    <string name="adv_nfc_disabled">NFC ist deaktiviert – bitte einschalten</string>
+    <string name="adv_nfc_unsupported">Kein NFC-Adapter auf diesem Geraet</string>
+    <string name="adv_nfc_blocked_os">Hintergrund-NFC durch Android blockiert</string>
+    <string name="adv_open_nfc_settings">NFC-Einstellungen oeffnen</string>
+    <string name="adv_simulator_title">Debug Tag-Simulator</string>
+    <string name="adv_now_playing_idle">Bereit – Tag auflegen oder Bibliothek waehlen</string>
+    <string name="adv_sleep_timer_btn">Sleep-Timer</string>
+    <string name="adv_pip_btn">Video-PiP</string>
+    <string name="action_dismiss">Schliessen</string>
+
+    <!-- Library -->
+    <string name="lib_search_label">Tags &amp; Titel durchsuchen</string>
+    <string name="lib_filter_all">Alle</string>
+    <string name="lib_filter_local">Lokal</string>
+    <string name="lib_filter_youtube">YouTube</string>
+    <string name="lib_filter_relink">Re-Link</string>
+    <string name="lib_empty">Noch keine NFC-Zuordnungen vorhanden.</string>
+    <string name="lib_relink_banner">Lokale Medien muessen neu verknuepft werden (%1$d)</string>
+    <string name="lib_relink_action">Jetzt abgleichen</string>
+    <string name="action_play">Start</string>
+    <string name="action_delete">Loeschen</string>
+
+    <!-- Inspector & Help -->
+    <string name="inspector_title">NFC Tag-Inspektor</string>
+    <string name="inspector_empty">Noch kein Tag in dieser Sitzung gescannt.</string>
+    <string name="inspector_help_title">Tonie- &amp; NFC-Kurzhilfe</string>
+    <string name="inspector_help_body">• NTAG213/215/216: Funktionieren direkt (nicht auf Metall kleben).\n• Tonie-Figuren (ICODE SLIX-L / NfcV): Roh-UID wird automatisch MSB-first invertiert (E00403&#8230;). Bei aktivem Privacy Mode Klopfmethode (&lt; 0,5 s auf Toniebox) nutzen.\n• Hotelkarten (13,56 MHz): Rein lesend per UID; 125-kHz-Karten werden von Smartphones nicht unterstuetzt.\n• Kreditkarten (4-Byte-UID mit Praefix 08): Automatisch als ERR_NFC_RANDOM_UID geschuetzt; es werden niemals EMV-APDUs gesendet.</string>
+    <string name="history_title">Scan-Verlauf</string>
+    <string name="history_empty">Noch keine Scans aufgezeichnet.</string>
+
+    <!-- Settings & Data -->
+    <string name="settings_badge_overridden">Angepasst</string>
+    <string name="settings_reset_all">Alle auf Standard</string>
+    <string name="settings_cat_ui">1. Oberflaeche &amp; Design</string>
+    <string name="settings_cat_kids">2. Kindermodus &amp; Elternsperre</string>
+    <string name="settings_cat_nfc">3. NFC-Verhalten</string>
+    <string name="settings_cat_media">4. Medien &amp; Wiedergabe</string>
+    <string name="settings_cat_storage">5. SAF-Ordner &amp; JSON-v1-Backup</string>
+    <string name="settings_cat_debug">6. Diagnose &amp; Log</string>
+    <string name="settings_add_saf_folder">SAF-Ordner hinzufuegen</string>
+    <string name="settings_export_backup">JSON-v1-Backup exportieren</string>
+    <string name="settings_import_backup">JSON-v1-Backup importieren</string>
+    <string name="settings_export_diag">Diagnose-Log exportieren</string>
 </resources>
