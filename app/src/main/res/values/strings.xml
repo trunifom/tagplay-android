@@ -3,4 +3,29 @@
     <string name="app_name">TagPlay</string>
     <string name="home_placeholder_title">TagPlay Android</string>
     <string name="home_placeholder_subtitle">Local-First NFC Media &amp; Action Player</string>
+
+    <!-- Simple / Kids Mode -->
+    <string name="kids_nfc_ready_prompt">Figur oder Karte auflegen</string>
+    <string name="kids_toddler_lock_active">Tasten gesperrt – NFC aktiv</string>
+    <string name="kids_parents_unlock">Eltern</string>
+    <string name="kids_friendly_error_message">Huch, das hat gerade nicht geklappt. Versuch es noch einmal!</string>
+
+    <!-- Content descriptions -->
+    <string name="cd_play">Abspielen</string>
+    <string name="cd_pause">Pause</string>
+    <string name="cd_stop">Stopp</string>
+    <string name="cd_previous_track">Vorheriges Kapitel</string>
+    <string name="cd_next_track">Naechstes Kapitel</string>
+
+    <!-- Parental Gate -->
+    <string name="parental_gate_title">Elternbereich entsperren</string>
+    <string name="parental_gate_math_prompt">Bitte loese: %1$s</string>
+    <string name="parental_gate_answer_label">Ergebnis</string>
+    <string name="parental_gate_pin_prompt">Bitte 4-stellige Eltern-PIN eingeben</string>
+    <string name="parental_gate_pin_label">PIN</string>
+    <string name="parental_gate_hold_prompt">Halte die Schaltflaeche 3 Sekunden lang gedrueckt.</string>
+    <string name="parental_gate_hold_button">3 Sekunden gedrueckt halten</string>
+    <string name="parental_gate_error_text">Antwort war leider nicht richtig.</string>
+    <string name="parental_gate_confirm">Entsperren</string>
+    <string name="action_cancel">Abbrechen</string>
 </resources>
