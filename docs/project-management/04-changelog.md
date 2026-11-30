@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 ### Added
+- **CI-Stabilisierung, Re-Link-Kandidaten-UI, Diagnose-Viewer & oEmbed-Titelvorschau**:
+  - `.github/workflows/android-ci.yml`: Ungueltiges `secrets.*` aus Step-`if:` entfernt (sichere Bash-`env`-Pruefung), dynamische `sdkmanager`-Suche unter `cmdline-tools` und `AGENTS.md`/`03-git-workflow.md` um Antigravity-Cloud-Push-Regel (mit Rueckfrage) ergaenzt.
+  - Interaktiver `RelinkConfirmationDialog` + `TagPlayRepository.confirmRelinkCandidate()` & `EntityMappers.decodeRelinkCandidates()` fuer 1-Tap-Aufloesung mehrdeutiger `NEEDS_CONFIRMATION`-Importe direkt in der Bibliothek (inkl. DB- & Compose-UI-Tests).
+  - Interaktiver `DiagnosticsLogDialog` (Live-Ringpuffer-Ansicht mit `ERROR`/`WARN`/`INFO`/`DEBUG`-Filtern, Leeren & SAF-Export) ueber **Log ansehen** im Tab Einstellungen (`DiagnosticsLogDialogUiTest`).
+  - Non-blocking YouTube-oEmbed-Titelabruf (**Titel abrufen (oEmbed)**) direkt im `TagAssignmentDialog`, gesteuert ueber das Live-Setting `media.fetchOEmbedMetadata` (`TagAssignmentDialogUiTest`).
+  - Verifikationsstand: **82/82 Tests gruen**, **0 Lint-Findings**, **0 Compiler-Warnungen**, JaCoCo-Domaenen-Coverage **97,69 % Line / 91,30 % Branch**.
 - **UX-, Settings- & Zuordnungs-Ausbau + GitHub-README**:
   - `TagPlayErrorUiMapper` fuer alle 26 `TagPlayErrorCode`s mit verstaendlichen deutschen Titeln, Erklaerungen, konkreten Loesungshinweisen & Severity-Farben im `ErrorBanner` (inkl. 100-%-Abdeckung in `TagPlayErrorUiMapperTest`).
   - Vollstaendige 3-Stufen-Settings-GUI in `AdvancedSettingsTab` & `SettingsControls` (Material-3-1.5-`rememberSliderState`-Slider, `FlowRow`-Chips, Einzel-/Kategorie-/Voll-Reset via `ConfigRepository.resetKey`, interaktiver 4-stelliger SHA-256-Eltern-PIN-Dialog & `AdvancedSettingsTabUiTest`).
