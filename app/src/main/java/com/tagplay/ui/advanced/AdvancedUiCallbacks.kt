@@ -22,6 +22,7 @@ data class AdvancedUiCallbacks(
     val onDismissError: () -> Unit = {},
     val onSwitchToKidsMode: () -> Unit = {},
     val onUpdateSetting: (String, JsonElement) -> Unit = { _, _ -> },
+    val onResetSetting: (String) -> Unit = {},
     val onResetCategory: (String) -> Unit = {},
     val onResetAllSettings: () -> Unit = {},
     val onAddSafFolder: () -> Unit = {},

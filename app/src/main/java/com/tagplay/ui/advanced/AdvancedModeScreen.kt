@@ -153,6 +153,7 @@ fun AdvancedModeScreen(
                         safRoots = safRoots,
                         diagnosticEventCount = diagnosticEventCount,
                         onUpdateSetting = callbacks.onUpdateSetting,
+                        onResetSetting = callbacks.onResetSetting,
                         onResetCategory = callbacks.onResetCategory,
                         onResetAll = callbacks.onResetAllSettings,
                         onAddSafFolder = callbacks.onAddSafFolder,

@@ -230,6 +230,7 @@ class MainActivity : ComponentActivity() {
             onDismissError = controller::dismissError,
             onSwitchToKidsMode = ::switchToKidsMode,
             onUpdateSetting = controller::updateSettingOverride,
+            onResetSetting = { path -> lifecycleScope.launch { container.configRepository.resetKey(path) } },
             onResetCategory = { cat -> lifecycleScope.launch { container.configRepository.resetCategory(cat) } },
             onResetAllSettings = { lifecycleScope.launch { container.configRepository.resetAll() } },
             onAddSafFolder = { openSafTreeLauncher.launch(null) },
