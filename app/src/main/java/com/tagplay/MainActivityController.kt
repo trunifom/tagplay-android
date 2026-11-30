@@ -14,26 +14,29 @@ import com.tagplay.domain.error.TagPlayError
 import com.tagplay.domain.error.TagPlayErrorCode
 import com.tagplay.domain.model.ActionRouter
 import com.tagplay.domain.model.PlaybackCommand
+import com.tagplay.domain.model.TagActionType
+import com.tagplay.domain.model.TagMapping
 import com.tagplay.domain.nfc.DebounceDecision
 import com.tagplay.domain.nfc.NormalizedNfcTag
+import com.tagplay.domain.relink.IndexedMediaItem
+import com.tagplay.domain.relink.RelinkStatus
 import com.tagplay.external.ShareTargetResult
 import com.tagplay.media.PlayableQueueItem
 import com.tagplay.nfc.NfcScanEvent
 import com.tagplay.nfc.NfcScanSource
+import com.tagplay.ui.advanced.TagAssignmentSeed
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonElement
-import java.io.IOException
 import java.time.Instant
 
 /**
- * Orchestrates NFC events, ActionRouter playback commands, SAF folder indexing,
- * JSON v1 backup export/import, and settings updates on behalf of [MainActivity].
+ * Orchestrates NFC events, interactive unknown-tag & share-target assignment flows,
+ * ActionRouter playback commands, SAF folder indexing, JSON v1 backup export/import,
+ * and settings updates on behalf of [MainActivity].
  */
 class MainActivityController(
     private val container: TagPlayAppContainer,
@@ -48,9 +51,43 @@ class MainActivityController(
     private val _lastInspectedTag = MutableStateFlow<NormalizedNfcTag?>(null)
     val lastInspectedTag: StateFlow<NormalizedNfcTag?> = _lastInspectedTag.asStateFlow()
 
+    private val _pendingAssignment = MutableStateFlow<TagAssignmentSeed?>(null)
+    val pendingAssignment: StateFlow<TagAssignmentSeed?> = _pendingAssignment.asStateFlow()
+
+    private val _indexedMedia = MutableStateFlow<List<IndexedMediaItem>>(emptyList())
+    val indexedMedia: StateFlow<List<IndexedMediaItem>> = _indexedMedia.asStateFlow()
+
     fun dismissError() {
         _bannerError.value = null
         container.playbackCoordinator.clearError()
+    }
+
+    /**
+     * Opens or dismisses the interactive Tag Assignment / Edit dialog and refreshes indexed SAF media.
+     */
+    fun openAssignment(seed: TagAssignmentSeed?) {
+        _pendingAssignment.value = seed
+        if (seed != null) {
+            scope.launch {
+                _indexedMedia.value =
+                    container.repository
+                        .getAllIndexedMedia()
+                        .getOrNull()
+                        .orEmpty()
+            }
+        }
+    }
+
+    /**
+     * Persists a validated [TagMapping] into Room and closes the assignment dialog.
+     */
+    fun saveMapping(mapping: TagMapping) {
+        scope.launch {
+            when (val res = container.repository.upsertMapping(mapping, RelinkStatus.LINKED)) {
+                is Result.Ok -> _pendingAssignment.value = null
+                is Result.Err -> recordAndShowError("STORAGE", res.error)
+            }
+        }
     }
 
     fun processIncomingIntent(incoming: Intent?) {
@@ -140,6 +177,12 @@ class MainActivityController(
             val res = container.safFolderIndexer.registerAndIndexFolder(uri, "", Instant.now().toString())
             if (res is Result.Err) {
                 recordAndShowError("SAF", res.error)
+            } else {
+                _indexedMedia.value =
+                    container.repository
+                        .getAllIndexedMedia()
+                        .getOrNull()
+                        .orEmpty()
             }
         }
     }
@@ -147,14 +190,9 @@ class MainActivityController(
     fun handleExportBackupUri(uri: Uri?) {
         if (uri == null) return
         scope.launch {
-            when (
-                val exported =
-                    container.backupManager.exportBackup(
-                        BuildConfig.VERSION_NAME,
-                        Instant.now().toString(),
-                    )
-            ) {
-                is Result.Ok -> writeTextToUri(contentResolver, uri, exported.value, ::recordAndShowError)
+            val exported = container.backupManager.exportBackup(BuildConfig.VERSION_NAME, Instant.now().toString())
+            when (exported) {
+                is Result.Ok -> SafUriTextIo.writeText(contentResolver, uri, exported.value, ::recordAndShowError)
                 is Result.Err -> recordAndShowError("BACKUP", exported.error)
             }
         }
@@ -163,7 +201,7 @@ class MainActivityController(
     fun handleImportBackupUri(uri: Uri?) {
         if (uri == null) return
         scope.launch {
-            val content = readTextFromUri(contentResolver, uri, ::recordAndShowError) ?: return@launch
+            val content = SafUriTextIo.readText(contentResolver, uri, ::recordAndShowError) ?: return@launch
             when (val imported = container.backupManager.importBackup(content, BackupImportMode.MERGE)) {
                 is Result.Ok -> imported.value.warning?.let { recordAndShowError("BACKUP", it) }
                 is Result.Err -> recordAndShowError("BACKUP", imported.error)
@@ -174,40 +212,70 @@ class MainActivityController(
     fun handleExportDiagnosticsUri(uri: Uri?) {
         if (uri == null) return
         scope.launch {
-            writeTextToUri(contentResolver, uri, container.diagnosticLogBuffer.exportText(), ::recordAndShowError)
+            SafUriTextIo.writeText(
+                contentResolver,
+                uri,
+                container.diagnosticLogBuffer.exportText(),
+                ::recordAndShowError,
+            )
         }
     }
 
     private fun handleShareResult(result: ShareTargetResult) {
+        val currentTagKey =
+            _lastInspectedTag.value
+                ?.takeIf { !it.isRandomUid }
+                ?.tagKey
+                .orEmpty()
         when (result) {
             is ShareTargetResult.YouTubeLink -> {
-                container.diagnosticLogBuffer.record(
-                    LogLevel.INFO,
-                    "SHARE",
-                    "Shared YouTube link ready: ${result.parsedUrl.canonicalUrl}",
+                val url = result.parsedUrl.canonicalUrl
+                container.diagnosticLogBuffer.record(LogLevel.INFO, "SHARE", "Shared YouTube: $url")
+                openAssignment(
+                    TagAssignmentSeed(
+                        tagKey = currentTagKey,
+                        initialActionType = TagActionType.YOUTUBE_VIDEO,
+                        initialYouTubeUrl = url,
+                    ),
                 )
             }
 
             is ShareTargetResult.MatchedIndexedMedia -> {
-                container.diagnosticLogBuffer.record(
-                    LogLevel.INFO,
-                    "SHARE",
-                    "Matched shared stream to SAF index: ${result.mediaItem.relativePath}",
+                val item = result.mediaItem
+                container.diagnosticLogBuffer.record(LogLevel.INFO, "SHARE", "Shared SAF media: ${item.relativePath}")
+                val type =
+                    if (item.mimeType.startsWith("video/")) {
+                        TagActionType.LOCAL_VIDEO
+                    } else {
+                        TagActionType.LOCAL_AUDIO
+                    }
+                openAssignment(
+                    TagAssignmentSeed(
+                        tagKey = currentTagKey,
+                        initialLabel = item.fileName.substringBeforeLast('.'),
+                        initialActionType = type,
+                        initialMedia = item,
+                    ),
                 )
             }
 
             is ShareTargetResult.RequiresSafCopyOrPicker -> {
-                container.diagnosticLogBuffer.record(
-                    LogLevel.WARN,
-                    "SHARE",
-                    "Shared media requires SAF folder copy/picker: ${result.displayName}",
-                )
+                val msg = "Datei '${result.displayName}' erst in SAF-Ordner indexieren"
+                container.diagnosticLogBuffer.record(LogLevel.WARN, "SHARE", msg)
+                recordAndShowError("SHARE", TagPlayError.of(TagPlayErrorCode.ERR_MEDIA_FILE_NOT_FOUND, msg))
             }
         }
     }
 
     private fun handleDiscoveredTag(tag: NormalizedNfcTag) {
         _lastInspectedTag.value = tag
+        // If an assignment dialog is already open without a tag key (e.g. from ACTION_SEND), bind the scanned tag.
+        val openDraft = _pendingAssignment.value
+        if (openDraft != null && openDraft.tagKey.isBlank() && !tag.isRandomUid) {
+            _pendingAssignment.value = openDraft.copy(tagKey = tag.tagKey)
+            return
+        }
+
         val cfg = container.configRepository.config.value
         val activeKey = container.playbackCoordinator.uiState.value.activeTagKey
         val decision =
@@ -254,6 +322,10 @@ class MainActivityController(
                         ),
                         cfg.settings.storage.historyMaxEntries,
                     )
+                }
+                // In Advanced Mode, immediately offer to assign unknown non-random tags.
+                if (cfg.settings.ui.mode == UiMode.ADVANCED && !tag.isRandomUid) {
+                    openAssignment(TagAssignmentSeed(tagKey = tag.tagKey))
                 }
                 return@launch
             }
@@ -390,37 +462,3 @@ class MainActivityController(
         _bannerError.value = error
     }
 }
-
-private suspend fun writeTextToUri(
-    contentResolver: ContentResolver,
-    uri: Uri,
-    text: String,
-    onError: (String, TagPlayError) -> Unit,
-) {
-    withContext(Dispatchers.IO) {
-        try {
-            contentResolver.openOutputStream(uri)?.bufferedWriter(Charsets.UTF_8)?.use { it.write(text) }
-        } catch (ex: IOException) {
-            onError("STORAGE", TagPlayError.of(TagPlayErrorCode.ERR_STORAGE_QUOTA_EXCEEDED, ex.message))
-        } catch (ex: SecurityException) {
-            onError("STORAGE", TagPlayError.of(TagPlayErrorCode.ERR_MEDIA_PERMISSION_REVOKED, ex.message))
-        }
-    }
-}
-
-private suspend fun readTextFromUri(
-    contentResolver: ContentResolver,
-    uri: Uri,
-    onError: (String, TagPlayError) -> Unit,
-): String? =
-    withContext(Dispatchers.IO) {
-        try {
-            contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
-        } catch (ex: IOException) {
-            onError("BACKUP", TagPlayError.of(TagPlayErrorCode.ERR_BACKUP_INVALID_JSON, ex.message))
-            null
-        } catch (ex: SecurityException) {
-            onError("BACKUP", TagPlayError.of(TagPlayErrorCode.ERR_MEDIA_PERMISSION_REVOKED, ex.message))
-            null
-        }
-    }

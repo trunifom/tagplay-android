@@ -32,10 +32,21 @@ object AdvancedModeTestTags {
     const val SETTINGS_PIN_INPUT = "adv_settings_pin_input"
     const val SETTINGS_PIN_SAVE = "adv_settings_pin_save"
     const val SETTINGS_LIST = "adv_settings_list"
+    const val ADD_MAPPING_BUTTON = "adv_add_mapping_btn"
+    const val ASSIGN_DIALOG = "adv_assign_dialog"
+    const val ASSIGN_TAG_KEY_INPUT = "adv_assign_tag_key_input"
+    const val ASSIGN_LABEL_INPUT = "adv_assign_label_input"
+    const val ASSIGN_YOUTUBE_URL_INPUT = "adv_assign_youtube_url_input"
+    const val ASSIGN_ERROR_TEXT = "adv_assign_error_text"
+    const val ASSIGN_SAVE_BUTTON = "adv_assign_save_btn"
 
     fun simulatorPreset(id: String): String = "adv_sim_$id"
 
     fun mappingRow(id: String): String = "adv_mapping_$id"
+
+    fun editMappingButton(id: String): String = "adv_edit_mapping_$id"
+
+    fun assignTypeChip(typeName: String): String = "adv_assign_type_$typeName"
 
     fun settingResetButton(dotPath: String): String = "adv_setting_reset_$dotPath"
 

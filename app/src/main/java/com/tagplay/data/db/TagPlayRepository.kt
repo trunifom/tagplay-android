@@ -38,6 +38,9 @@ class TagPlayRepository(
 
     fun observeSafRoots(): Flow<List<SafRootEntity>> = database.safMediaDao().observeRoots()
 
+    suspend fun getAllIndexedMedia(): DomainResult<List<com.tagplay.domain.relink.IndexedMediaItem>> =
+        runDb { database.safMediaDao().getAllMedia().map { it.toDomain() } }
+
     suspend fun getMappingByTagKey(tagKey: String): DomainResult<StoredTagMapping?> =
         runDb { database.tagMappingDao().getByTagKey(tagKey)?.let(::toStoredMapping) }
 

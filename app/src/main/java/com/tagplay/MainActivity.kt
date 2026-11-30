@@ -22,6 +22,7 @@ import com.tagplay.nfc.ReaderModeController
 import com.tagplay.nfc.TagRemovalMonitor
 import com.tagplay.ui.advanced.AdvancedModeScreen
 import com.tagplay.ui.advanced.AdvancedUiCallbacks
+import com.tagplay.ui.advanced.TagAssignmentSeed
 import com.tagplay.ui.simple.ScreenPinningHelper
 import com.tagplay.ui.simple.SimpleKidsModeScreen
 import com.tagplay.ui.theme.TagPlayTheme
@@ -104,6 +105,8 @@ class MainActivity : ComponentActivity() {
         val safRoots by container.repository.observeSafRoots().collectAsState(initial = emptyList())
         val currentError by controller.bannerError.collectAsState()
         val inspected by controller.lastInspectedTag.collectAsState()
+        val pendingAssignment by controller.pendingAssignment.collectAsState()
+        val indexedMedia by controller.indexedMedia.collectAsState()
         val availability by nfcAvailability.collectAsState()
         val intentStatus by tagIntentStatus.collectAsState()
 
@@ -138,6 +141,8 @@ class MainActivity : ComponentActivity() {
                     safRoots = safRoots,
                     diagnosticEventCount = container.diagnosticLogBuffer.snapshot().size,
                     callbacks = buildAdvancedCallbacks(),
+                    pendingAssignment = pendingAssignment,
+                    indexedMedia = indexedMedia,
                 )
             }
         }
@@ -189,20 +194,10 @@ class MainActivity : ComponentActivity() {
 
     private fun buildAdvancedCallbacks(): AdvancedUiCallbacks =
         AdvancedUiCallbacks(
-            onPlayPause = { container.playbackCoordinator.togglePlayPause() },
-            onPrevious = {
-                container.playbackCoordinator.applyPlaybackControl(
-                    PlaybackControlCommand.PREVIOUS,
-                    container.configRepository.config.value,
-                )
-            },
-            onNext = {
-                container.playbackCoordinator.applyPlaybackControl(
-                    PlaybackControlCommand.NEXT,
-                    container.configRepository.config.value,
-                )
-            },
-            onStop = { container.playbackCoordinator.stop() },
+            onPlayPause = container.playbackCoordinator::togglePlayPause,
+            onPrevious = { applyControl(PlaybackControlCommand.PREVIOUS) },
+            onNext = { applyControl(PlaybackControlCommand.NEXT) },
+            onStop = container.playbackCoordinator::stop,
             onStartDefaultSleepTimer = {
                 val mediaCfg = container.configRepository.config.value.settings.media
                 container.playbackCoordinator.startSleepTimer(
@@ -215,15 +210,15 @@ class MainActivity : ComponentActivity() {
                 VideoPipHelper.enterPipIfVideoPlaying(this, state.isVideo && state.isPlaying)
             },
             onPlayMapping = controller::executeStoredMapping,
+            onOpenNewMapping = { controller.openAssignment(TagAssignmentSeed()) },
+            onEditMapping = { controller.openAssignment(TagAssignmentSeed.fromStoredMapping(it)) },
+            onSaveMapping = controller::saveMapping,
+            onDismissAssignment = { controller.openAssignment(null) },
             onDeleteMapping = { id -> lifecycleScope.launch { container.repository.deleteMapping(id) } },
             onRunRelink = {
-                lifecycleScope.launch {
-                    container.repository.relinkAllUnresolvedMappings(Instant.now().toString())
-                }
+                lifecycleScope.launch { container.repository.relinkAllUnresolvedMappings(Instant.now().toString()) }
             },
-            onSimulatePreset = { preset ->
-                debugSimulator.simulatePreset(preset, container.configRepository.config.value)
-            },
+            onSimulatePreset = { debugSimulator.simulatePreset(it, container.configRepository.config.value) },
             onOpenNfcTagSettings = {
                 startActivity(container.nfcBackgroundLaunchManager.createTagIntentPreferenceSettingsIntent())
             },
@@ -238,6 +233,10 @@ class MainActivity : ComponentActivity() {
             onImportBackup = { openBackupLauncher.launch(arrayOf("application/json", "*/*")) },
             onExportDiagnostics = { createDiagnosticsLauncher.launch("tagplay-diagnostics.log") },
         )
+
+    private fun applyControl(command: PlaybackControlCommand) {
+        container.playbackCoordinator.applyPlaybackControl(command, container.configRepository.config.value)
+    }
 
     private fun switchToKidsMode() {
         controller.updateSettingOverride("ui.mode", kotlinx.serialization.json.JsonPrimitive("simple"))

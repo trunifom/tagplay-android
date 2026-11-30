@@ -1,6 +1,7 @@
 package com.tagplay.ui.advanced
 
 import com.tagplay.data.db.StoredTagMapping
+import com.tagplay.domain.model.TagMapping
 import com.tagplay.nfc.SimulatedTagPreset
 import kotlinx.serialization.json.JsonElement
 
@@ -15,6 +16,10 @@ data class AdvancedUiCallbacks(
     val onStartDefaultSleepTimer: () -> Unit = {},
     val onEnterVideoPip: () -> Unit = {},
     val onPlayMapping: (StoredTagMapping) -> Unit = {},
+    val onOpenNewMapping: () -> Unit = {},
+    val onEditMapping: (StoredTagMapping) -> Unit = {},
+    val onSaveMapping: (TagMapping) -> Unit = {},
+    val onDismissAssignment: () -> Unit = {},
     val onDeleteMapping: (String) -> Unit = {},
     val onRunRelink: () -> Unit = {},
     val onSimulatePreset: (SimulatedTagPreset) -> Unit = {},

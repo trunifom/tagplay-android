@@ -68,8 +68,20 @@ fun AdvancedModeScreen(
     diagnosticEventCount: Int,
     callbacks: AdvancedUiCallbacks,
     modifier: Modifier = Modifier,
+    pendingAssignment: TagAssignmentSeed? = null,
+    indexedMedia: List<com.tagplay.domain.relink.IndexedMediaItem> = emptyList(),
 ) {
     var selectedTab by remember { mutableStateOf(AdvancedTab.START) }
+
+    if (pendingAssignment != null) {
+        TagAssignmentDialog(
+            seed = pendingAssignment,
+            indexedMedia = indexedMedia,
+            safRoots = safRoots,
+            onDismiss = callbacks.onDismissAssignment,
+            onSaveMapping = callbacks.onSaveMapping,
+        )
+    }
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -78,14 +90,14 @@ fun AdvancedModeScreen(
                 NavigationBarItem(
                     selected = selectedTab == AdvancedTab.START,
                     onClick = { selectedTab = AdvancedTab.START },
-                    icon = { Text("◎") },
+                    icon = { Text("●") },
                     label = { Text(stringResource(R.string.tab_start)) },
                     modifier = Modifier.testTag(AdvancedModeTestTags.TAB_START),
                 )
                 NavigationBarItem(
                     selected = selectedTab == AdvancedTab.LIBRARY,
                     onClick = { selectedTab = AdvancedTab.LIBRARY },
-                    icon = { Text("♫") },
+                    icon = { Text("♪") },
                     label = { Text(stringResource(R.string.tab_library)) },
                     modifier = Modifier.testTag(AdvancedModeTestTags.TAB_LIBRARY),
                 )
@@ -132,6 +144,8 @@ fun AdvancedModeScreen(
                     LibraryTab(
                         mappings = mappings,
                         onPlayMapping = callbacks.onPlayMapping,
+                        onOpenNewMapping = callbacks.onOpenNewMapping,
+                        onEditMapping = callbacks.onEditMapping,
                         onDeleteMapping = callbacks.onDeleteMapping,
                         onRunRelink = callbacks.onRunRelink,
                         modifier = Modifier.weight(1f),
@@ -406,6 +420,8 @@ private enum class LibraryFilter {
 private fun LibraryTab(
     mappings: List<StoredTagMapping>,
     onPlayMapping: (StoredTagMapping) -> Unit,
+    onOpenNewMapping: () -> Unit,
+    onEditMapping: (StoredTagMapping) -> Unit,
     onDeleteMapping: (String) -> Unit,
     onRunRelink: () -> Unit,
     modifier: Modifier = Modifier,
@@ -467,14 +483,26 @@ private fun LibraryTab(
                 .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        OutlinedTextField(
-            state = searchState,
-            label = { Text(stringResource(R.string.lib_search_label)) },
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .testTag(AdvancedModeTestTags.LIBRARY_SEARCH_INPUT),
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            OutlinedTextField(
+                state = searchState,
+                label = { Text(stringResource(R.string.lib_search_label)) },
+                modifier =
+                    Modifier
+                        .weight(1f)
+                        .testTag(AdvancedModeTestTags.LIBRARY_SEARCH_INPUT),
+            )
+            Button(
+                onClick = onOpenNewMapping,
+                modifier = Modifier.testTag(AdvancedModeTestTags.ADD_MAPPING_BUTTON),
+            ) {
+                Text("+ Neu")
+            }
+        }
 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilterChip(
@@ -541,32 +569,38 @@ private fun LibraryTab(
                                 .fillMaxWidth()
                                 .testTag(AdvancedModeTestTags.mappingRow(item.mapping.id)),
                     ) {
-                        Row(
+                        Column(
                             modifier =
                                 Modifier
                                     .fillMaxWidth()
                                     .padding(12.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically,
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(text = item.mapping.label, style = MaterialTheme.typography.titleMedium)
+                            Text(text = item.mapping.label, style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                text = "${item.mapping.action.type.name} • ${item.mapping.tagKey}",
+                                style = MaterialTheme.typography.bodySmall,
+                                fontFamily = FontFamily.Monospace,
+                            )
+                            if (item.relinkStatus != RelinkStatus.LINKED) {
                                 Text(
-                                    text = "${item.mapping.action.type.name} • ${item.mapping.tagKey}",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    fontFamily = FontFamily.Monospace,
+                                    text = "Re-Link: ${item.relinkStatus.name}",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.error,
                                 )
-                                if (item.relinkStatus != RelinkStatus.LINKED) {
-                                    Text(
-                                        text = "Re-Link: ${item.relinkStatus.name}",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.error,
-                                    )
-                                }
                             }
-                            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 TextButton(onClick = { onPlayMapping(item) }) {
                                     Text(text = stringResource(R.string.action_play))
+                                }
+                                TextButton(
+                                    onClick = { onEditMapping(item) },
+                                    modifier =
+                                        Modifier.testTag(
+                                            AdvancedModeTestTags.editMappingButton(item.mapping.id),
+                                        ),
+                                ) {
+                                    Text("Bearbeiten")
                                 }
                                 TextButton(onClick = { onDeleteMapping(item.mapping.id) }) {
                                     Text(text = stringResource(R.string.action_delete))
