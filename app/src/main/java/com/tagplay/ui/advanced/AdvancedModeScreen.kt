@@ -46,6 +46,8 @@ import com.tagplay.media.PlaybackUiState
 import com.tagplay.nfc.DebugTagSimulator
 import com.tagplay.nfc.NfcAvailability
 import com.tagplay.nfc.NfcTagIntentStatus
+import com.tagplay.ui.player.NowPlayingActions
+import com.tagplay.ui.player.NowPlayingSheet
 
 /**
  * Advanced / Pro Mode 4-Tab Material 3 interface:
@@ -71,7 +73,29 @@ fun AdvancedModeScreen(
     pendingAssignment: TagAssignmentSeed? = null,
     indexedMedia: List<com.tagplay.domain.relink.IndexedMediaItem> = emptyList(),
     diagnosticEntries: List<com.tagplay.domain.diagnostics.DiagnosticLogEntry> = emptyList(),
+    player: androidx.media3.common.Player? = null,
 ) {
+    var showPlayer by remember { mutableStateOf(false) }
+    if (showPlayer) {
+        NowPlayingSheet(
+            state = playbackState,
+            player = player,
+            defaultFinishTrack = config.settings.media.sleepTimerFinishTrack,
+            actions =
+                NowPlayingActions(
+                    onPlayPause = callbacks.onPlayPause,
+                    onPrevious = callbacks.onPrevious,
+                    onNext = callbacks.onNext,
+                    onStop = callbacks.onStop,
+                    onSeekTo = callbacks.onSeekTo,
+                    onSkipToTrack = callbacks.onSkipToTrack,
+                    onStartSleepTimer = callbacks.onStartSleepTimer,
+                    onCancelSleepTimer = callbacks.onCancelSleepTimer,
+                    onEnterPip = callbacks.onEnterVideoPip,
+                    onDismiss = { showPlayer = false },
+                ),
+        )
+    }
     var selectedTab by remember { mutableStateOf(AdvancedTab.START) }
     var relinkTarget by remember { mutableStateOf<StoredTagMapping?>(null) }
 
@@ -154,6 +178,7 @@ fun AdvancedModeScreen(
                         safFolderCount = safRoots.size,
                         historyCount = history.size,
                         callbacks = callbacks,
+                        onOpenPlayer = { showPlayer = true },
                         modifier = Modifier.weight(1f),
                     )
                 }
@@ -291,6 +316,7 @@ private fun StartAndScanTab(
     safFolderCount: Int,
     historyCount: Int,
     callbacks: AdvancedUiCallbacks,
+    onOpenPlayer: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     LazyColumn(
@@ -360,6 +386,7 @@ private fun StartAndScanTab(
                 onSeekForward = callbacks.onSeekForward,
                 onStartSleepTimer = callbacks.onStartDefaultSleepTimer,
                 onEnterVideoPip = callbacks.onEnterVideoPip,
+                onOpenPlayer = onOpenPlayer,
             )
         }
 
@@ -401,6 +428,7 @@ private fun MediaMiniControllerCard(
     onSeekForward: () -> Unit,
     onStartSleepTimer: () -> Unit,
     onEnterVideoPip: () -> Unit,
+    onOpenPlayer: () -> Unit,
 ) {
     Card(
         modifier =
@@ -447,6 +475,12 @@ private fun MediaMiniControllerCard(
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 TextButton(onClick = onStartSleepTimer) {
                     Text(stringResource(R.string.adv_sleep_timer_btn))
+                }
+                TextButton(
+                    onClick = onOpenPlayer,
+                    modifier = Modifier.testTag(AdvancedModeTestTags.OPEN_PLAYER),
+                ) {
+                    Text(stringResource(R.string.np_open_player))
                 }
                 if (playbackState.isVideo && playbackState.isPlaying) {
                     TextButton(onClick = onEnterVideoPip) {

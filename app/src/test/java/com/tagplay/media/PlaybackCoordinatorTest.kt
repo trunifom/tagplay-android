@@ -84,6 +84,11 @@ class PlaybackCoordinatorTest {
             mediaItemCount = 0
         }
 
+        override fun seekToItem(index: Int) {
+            currentMediaItemIndex = index
+            currentPositionMs = 0L
+        }
+
         override fun seekTo(positionMs: Long) {
             currentPositionMs = positionMs
         }
@@ -292,5 +297,47 @@ class PlaybackCoordinatorTest {
             assertEquals(0, fakePlayer.currentMediaItemIndex)
             coordinator.applyPlaybackControl(PlaybackControlCommand.STOP, testConfig())
             assertFalse(fakePlayer.isPlaying)
+        }
+
+    @Test
+    fun `seekTo clamps skipToTrack ignores invalid index and sleep timer can be cancelled`() =
+        runTest {
+            val fakePlayer = FakePlayerGateway()
+            val coordinator =
+                PlaybackCoordinator(
+                    scope = backgroundScope,
+                    playerGateway = fakePlayer,
+                    repository = repository,
+                    volumeCapEnforcer = KidsVolumeCapEnforcer(null),
+                    nowIsoProvider = { "2026-11-30T11:00:00Z" },
+                )
+            val queue =
+                listOf(
+                    PlayableQueueItem("content://doc/1", "Kapitel 1"),
+                    PlayableQueueItem("content://doc/2", "Kapitel 2"),
+                    PlayableQueueItem("content://doc/3", "Kapitel 3"),
+                )
+            coordinator.playQueue("map-9", "uid:E004", "Buch", queue, false, testConfig())
+            assertEquals(listOf("Kapitel 1", "Kapitel 2", "Kapitel 3"), coordinator.uiState.value.queueTitles)
+
+            coordinator.seekTo(500_000L)
+            assertEquals(120_000L, fakePlayer.currentPositionMs)
+            coordinator.seekTo(-5L)
+            assertEquals(0L, fakePlayer.currentPositionMs)
+            coordinator.seekTo(30_000L)
+            assertEquals(30_000L, coordinator.uiState.value.positionMs)
+
+            coordinator.skipToTrack(2)
+            assertEquals(2, fakePlayer.currentMediaItemIndex)
+            assertEquals(2, coordinator.uiState.value.currentTrackIndex)
+            coordinator.skipToTrack(99)
+            coordinator.skipToTrack(-1)
+            assertEquals(2, coordinator.uiState.value.currentTrackIndex)
+
+            coordinator.startSleepTimer(15, finishCurrentTrack = false)
+            assertTrue(coordinator.uiState.value.sleepTimer.active)
+            coordinator.cancelSleepTimer()
+            assertFalse(coordinator.uiState.value.sleepTimer.active)
+            coordinator.stop()
         }
 }

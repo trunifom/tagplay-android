@@ -19,6 +19,8 @@ data class PlaybackUiState(
     val durationMs: Long = 0L,
     val currentTrackIndex: Int = 0,
     val trackCount: Int = 0,
+    /** Display titles of the active queue (chapters/tracks), used by the full-screen player. */
+    val queueTitles: List<String> = emptyList(),
     val sleepTimer: SleepTimerState = SleepTimerState(),
     val lastError: TagPlayError? = null,
 )
@@ -53,6 +55,9 @@ interface MediaPlayerGateway {
     fun stop()
 
     fun seekTo(positionMs: Long)
+
+    /** Jumps to the start of the queue item at [index]; out-of-range indices are ignored. */
+    fun seekToItem(index: Int)
 
     fun seekToNext()
 

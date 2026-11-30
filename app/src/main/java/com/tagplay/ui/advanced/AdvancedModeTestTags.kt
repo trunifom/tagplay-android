@@ -21,6 +21,7 @@ object AdvancedModeTestTags {
     const val SWITCH_TO_KIDS_BUTTON = "adv_switch_kids_btn"
     const val ERROR_BANNER = "adv_error_banner"
     const val MINI_CONTROLLER = "adv_mini_controller"
+    const val OPEN_PLAYER = "adv_open_player"
     const val LIBRARY_SEARCH_INPUT = "adv_library_search_input"
     const val RELINK_BANNER = "adv_relink_banner"
     const val TAG_INSPECTOR_CARD = "adv_tag_inspector_card"

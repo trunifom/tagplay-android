@@ -12,6 +12,9 @@ import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.ListenableFuture
 import com.tagplay.domain.error.TagPlayError
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import java.util.concurrent.ExecutionException
 
 /**
@@ -28,6 +31,11 @@ class MediaControllerClient(
 ) : MediaPlayerGateway {
     private var controllerFuture: ListenableFuture<MediaController>? = null
     private var controller: MediaController? = null
+
+    private val _player = MutableStateFlow<Player?>(null)
+
+    /** Connected [Player] (null while disconnected); drives the Compose video surface. */
+    val player: StateFlow<Player?> = _player.asStateFlow()
 
     val currentPlayer: Player?
         get() = controller
@@ -66,6 +74,7 @@ class MediaControllerClient(
                 try {
                     val connected = future.get()
                     controller = connected
+                    _player.value = connected
                     connected.addListener(playerListener)
                     onPlayerReady(connected)
                 } catch (ex: ExecutionException) {
@@ -86,6 +95,7 @@ class MediaControllerClient(
     fun onStop() {
         controller?.removeListener(playerListener)
         controller = null
+        _player.value = null
         controllerFuture?.let { MediaController.releaseFuture(it) }
         controllerFuture = null
     }
@@ -139,6 +149,11 @@ class MediaControllerClient(
 
     override fun seekTo(positionMs: Long) {
         controller?.seekTo(positionMs.coerceAtLeast(0L))
+    }
+
+    override fun seekToItem(index: Int) {
+        val player = controller ?: return
+        if (index in 0 until player.mediaItemCount) player.seekToDefaultPosition(index)
     }
 
     override fun seekToNext() {

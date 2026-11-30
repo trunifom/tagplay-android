@@ -92,6 +92,7 @@ class PlaybackCoordinator(
                 positionMs = startPositionMs,
                 currentTrackIndex = startIndex,
                 trackCount = items.size,
+                queueTitles = items.map { it.title },
                 lastError = null,
             )
 
@@ -137,6 +138,21 @@ class PlaybackCoordinator(
         val target = (playerGateway.currentPositionMs + deltaSeconds * MS_PER_SECOND).coerceAtLeast(0L)
         playerGateway.seekTo(target)
         _uiState.value = _uiState.value.copy(positionMs = target)
+    }
+
+    /** Seeks to an absolute position (clamped to 0..duration when the duration is known). */
+    fun seekTo(positionMs: Long) {
+        val duration = playerGateway.durationMs
+        val target = if (duration > 0L) positionMs.coerceIn(0L, duration) else positionMs.coerceAtLeast(0L)
+        playerGateway.seekTo(target)
+        _uiState.value = _uiState.value.copy(positionMs = target)
+    }
+
+    /** Jumps to the chapter/track at [index]; invalid indices are ignored without side effects. */
+    fun skipToTrack(index: Int) {
+        if (index !in currentQueue.indices) return
+        playerGateway.seekToItem(index)
+        onTrackTransition(index)
     }
 
     fun applyPlaybackControl(

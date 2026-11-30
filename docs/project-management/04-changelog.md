@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 ### Added
+- **Vollbild-Player (Now Playing)**: Neuer `NowPlayingSheet` (`ui/player/`) mit Media3-`PlayerSurface` fuer lokale Videos (Player ueber `MediaControllerClient.player` als StateFlow), exaktem Seek-Slider (`PlaybackCoordinator.seekTo`, geklemmt), Transport- & PiP-Buttons, Sleep-Timer-Picker (5/15/30/45/60 Min, "Kapitel zu Ende"-Schalter, Countdown + Abbrechen) und tippbarer Kapitelliste (`skipToTrack`, `PlaybackUiState.queueTitles`). Erreichbar ueber **Vollbild-Player** im Start-Tab. Tests: `NowPlayingSheetUiTest` (3), `PlaybackCoordinatorTest` erweitert.
 - **GUI-Feinschliff, Media3-Fortschrittsbalken, Farbakzent-Auswahl & CI Node-24-Upgrade**:
   - `.github/workflows/android-ci.yml` auf Node-24-native Action-Versionen (`checkout@v7`, `setup-java@v6`, `setup-gradle@v6`, `upload-artifact@v7`) angehoben (0 CI-Deprecation-Hinweise).
   - Neue `DashboardVisuals` (`QuickStatsRow` mit Live-Kacheln fuer NFC-Tags, SAF-Ordner & Scans; `PlaybackProgressSection` mit Material-3-`LinearProgressIndicator`, `mm:ss`-Zeitanzeige, Kapitelzaehler & `±seekStepSeconds`-Schnellsprung; `AccentColorBadge` & `TAG_ACCENT_PALETTE` im `TagAssignmentDialog` inkl. `#RRGGBB`-Validierung).

@@ -109,6 +109,7 @@ class MainActivity : ComponentActivity() {
         val indexedMedia by controller.indexedMedia.collectAsState()
         val availability by nfcAvailability.collectAsState()
         val intentStatus by tagIntentStatus.collectAsState()
+        val mediaPlayer by container.mediaControllerClient.player.collectAsState()
 
         TagPlayTheme(config = config) {
             if (config.settings.ui.mode == UiMode.SIMPLE) {
@@ -142,6 +143,7 @@ class MainActivity : ComponentActivity() {
                     diagnosticEventCount = container.diagnosticLogBuffer.snapshot().size,
                     callbacks = buildAdvancedCallbacks(),
                     pendingAssignment = pendingAssignment,
+                    player = mediaPlayer,
                     indexedMedia = indexedMedia,
                     diagnosticEntries = container.diagnosticLogBuffer.snapshot(),
                 )
@@ -212,6 +214,12 @@ class MainActivity : ComponentActivity() {
                 val state = container.playbackCoordinator.uiState.value
                 VideoPipHelper.enterPipIfVideoPlaying(this, state.isVideo && state.isPlaying)
             },
+            onSeekTo = container.playbackCoordinator::seekTo,
+            onSkipToTrack = container.playbackCoordinator::skipToTrack,
+            onStartSleepTimer = { minutes, finish ->
+                container.playbackCoordinator.startSleepTimer(minutes, finish)
+            },
+            onCancelSleepTimer = container.playbackCoordinator::cancelSleepTimer,
             onPlayMapping = controller::executeStoredMapping,
             onOpenNewMapping = { controller.openAssignment(TagAssignmentSeed()) },
             onEditMapping = { controller.openAssignment(TagAssignmentSeed.fromStoredMapping(it)) },
