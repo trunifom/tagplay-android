@@ -1,0 +1,21 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "android:check-all",
+      "type": "shell",
+      "command": ".\\gradlew.bat syncSharedConfig ktlintCheck detekt lintDebug testDebugUnitTest assembleDebug",
+      "group": { "kind": "test", "isDefault": true }
+    },
+    {
+      "label": "android:install-debug",
+      "type": "shell",
+      "command": ".\\gradlew.bat installDebug"
+    },
+    {
+      "label": "android:connected-tests",
+      "type": "shell",
+      "command": ".\\gradlew.bat connectedDebugAndroidTest"
+    }
+  ]
+}

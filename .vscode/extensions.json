@@ -1,0 +1,8 @@
+{
+  "recommendations": [
+    "jetbrains.kotlin-server",
+    "vscjava.vscode-gradle",
+    "redhat.vscode-xml",
+    "bierner.markdown-mermaid"
+  ]
+}
