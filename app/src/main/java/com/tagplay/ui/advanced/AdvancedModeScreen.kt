@@ -173,13 +173,30 @@ private fun ErrorBanner(
     error: TagPlayError,
     onDismiss: () -> Unit,
 ) {
+    // Map domain error code into a structured German title, explanation, and recovery hint.
+    val presentation =
+        com.tagplay.domain.error.TagPlayErrorUiMapper
+            .present(error)
+    val containerColor =
+        when (presentation.severity) {
+            com.tagplay.domain.error.ErrorSeverity.ERROR -> MaterialTheme.colorScheme.errorContainer
+            com.tagplay.domain.error.ErrorSeverity.WARNING -> MaterialTheme.colorScheme.tertiaryContainer
+            com.tagplay.domain.error.ErrorSeverity.INFO -> MaterialTheme.colorScheme.secondaryContainer
+        }
+    val contentColor =
+        when (presentation.severity) {
+            com.tagplay.domain.error.ErrorSeverity.ERROR -> MaterialTheme.colorScheme.onErrorContainer
+            com.tagplay.domain.error.ErrorSeverity.WARNING -> MaterialTheme.colorScheme.onTertiaryContainer
+            com.tagplay.domain.error.ErrorSeverity.INFO -> MaterialTheme.colorScheme.onSecondaryContainer
+        }
+
     Card(
         modifier =
             Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 8.dp)
                 .testTag(AdvancedModeTestTags.ERROR_BANNER),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
+        colors = CardDefaults.cardColors(containerColor = containerColor),
     ) {
         Row(
             modifier =
@@ -187,23 +204,39 @@ private fun ErrorBanner(
                     .fillMaxWidth()
                     .padding(12.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
+            verticalAlignment = Alignment.Top,
         ) {
-            Column(modifier = Modifier.weight(1f)) {
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
-                    text = error.code.name,
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onErrorContainer,
+                    text = presentation.title,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = contentColor,
                 )
-                error.technicalDetail?.let { detail ->
-                    Text(
-                        text = detail,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onErrorContainer,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
+                Text(
+                    text = presentation.userMessage,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = contentColor,
+                )
+                Text(
+                    text = presentation.recoveryHint,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = contentColor,
+                )
+                Text(
+                    text =
+                        buildString {
+                            append(presentation.codeName)
+                            if (!error.technicalDetail.isNullOrBlank()) {
+                                append(" • ")
+                                append(error.technicalDetail)
+                            }
+                        },
+                    style = MaterialTheme.typography.labelSmall,
+                    fontFamily = FontFamily.Monospace,
+                    color = contentColor,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
             TextButton(onClick = onDismiss) {
                 Text(text = stringResource(R.string.action_dismiss))

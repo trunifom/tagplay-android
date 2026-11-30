@@ -133,7 +133,8 @@ class AdvancedModeUiTest {
         )
 
         composeRule.onNodeWithTag(AdvancedModeTestTags.ERROR_BANNER).assertIsDisplayed()
-        composeRule.onNodeWithText("ERR_NFC_RANDOM_UID").assertIsDisplayed()
+        composeRule.onNodeWithText("Zufalls-UID blockiert (Kartenschutz)").assertIsDisplayed()
+        composeRule.onNodeWithText("ERR_NFC_RANDOM_UID", substring = true).assertIsDisplayed()
         composeRule.onNodeWithText("Schliessen").performClick()
         assertTrue(dismissedError)
         composeRule.onNodeWithTag(AdvancedModeTestTags.MINI_CONTROLLER).assertIsDisplayed()
