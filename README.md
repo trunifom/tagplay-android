@@ -14,11 +14,15 @@ Sie liest NDEF- und Non-NDEF-Bestands-Tags auf 13,56 MHz (NTAG-Sticker, alte Hot
 - Schwesterprojekt: https://github.com/trunifom/tagplay-web.git (eigener Ordner `tagplay-web`, eigenes Repo)
 - KI-Agenten committen nur lokal und pushen niemals; gepusht wird manuell (siehe docs/ai-agents/03-git-workflow.md).
 
-## Build & Test in VS Code (aktiv seit Task P2-01)
+## Build, Test & Release in VS Code (P2-01 bis P2-10)
 Voraussetzungen: JDK 17+ (Compile-Ziel JVM 17), Android SDK (Platform 37.1, Build-Tools 37.0.0), adb.
 ```bat
-gradlew.bat syncSharedConfig ktlintCheck detekt lintDebug testDebugUnitTest assembleDebug
+gradlew.bat syncSharedConfig ktlintCheck detekt lintDebug testDebugUnitTest createDebugUnitTestCoverageReport assembleDebug assembleRelease
 ```
 ```bash
-./gradlew syncSharedConfig ktlintCheck detekt lintDebug testDebugUnitTest assembleDebug
+./gradlew syncSharedConfig ktlintCheck detekt lintDebug testDebugUnitTest createDebugUnitTestCoverageReport assembleDebug assembleRelease
 ```
+
+- **Installation, Signierung, Obtainium & Limited Distribution 2027**: `docs/user/04-installation-und-updates.md`
+- **5-Tag-Realgeraete-Abnahmeprotokoll**: `docs/project-management/05-abnahmeprotokoll-5-tags.md`
+- **CI/CD & GitHub Releases**: `.github/workflows/android-ci.yml`

@@ -10,6 +10,7 @@ import org.gradle.api.tasks.PathSensitivity
 import org.gradle.api.tasks.TaskAction
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import java.io.File
+import java.util.Properties
 
 plugins {
     alias(libs.plugins.android.application)
@@ -21,6 +22,32 @@ plugins {
     alias(libs.plugins.detekt)
     jacoco
 }
+
+val releaseKeystoreProps =
+    Properties().apply {
+        val propsFile = rootProject.file("keystore.properties")
+        if (propsFile.isFile) {
+            propsFile.inputStream().use { load(it) }
+        }
+    }
+
+fun resolveSigningValue(
+    propKey: String,
+    envKey: String,
+): String? =
+    releaseKeystoreProps.getProperty(propKey)?.takeIf { it.isNotBlank() }
+        ?: System.getenv(envKey)?.takeIf { it.isNotBlank() }
+
+val releaseStorePath = resolveSigningValue("storeFile", "TAGPLAY_KEYSTORE_PATH")
+val releaseStorePassword = resolveSigningValue("storePassword", "TAGPLAY_KEYSTORE_PASSWORD")
+val releaseKeyAlias = resolveSigningValue("keyAlias", "TAGPLAY_KEY_ALIAS")
+val releaseKeyPassword = resolveSigningValue("keyPassword", "TAGPLAY_KEY_PASSWORD")
+val releaseKeystoreFile = releaseStorePath?.let { rootProject.file(it) }?.takeIf { it.isFile }
+val hasReleaseSigning =
+    releaseKeystoreFile != null &&
+        releaseStorePassword != null &&
+        releaseKeyAlias != null &&
+        releaseKeyPassword != null
 
 android {
     namespace = "com.tagplay"
@@ -42,6 +69,17 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    signingConfigs {
+        if (hasReleaseSigning) {
+            create("release") {
+                storeFile = releaseKeystoreFile
+                storePassword = releaseStorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+            }
+        }
+    }
+
     buildTypes {
         debug {
             applicationIdSuffix = ".debug"
@@ -51,6 +89,9 @@ android {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
+            if (hasReleaseSigning) {
+                signingConfig = signingConfigs.getByName("release")
+            }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",

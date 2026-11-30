@@ -166,4 +166,91 @@ class RelinkEngineTest {
             )
         assertEquals(RelinkStatus.LINKED, RelinkEngine.relink(ytMapping, emptyList()).status)
     }
+
+    @Test
+    fun `covers ambiguous folder roots existing tree uris and null folder paths`() {
+        val multiRootIndex =
+            sampleIndex +
+                listOf(
+                    IndexedMediaItem(
+                        documentUri = "content://tree/2/doc/pumuckl_copy",
+                        rootTreeUri = "content://tree/2",
+                        relativePath = "Hoerspiele/Pumuckl/folge_02.mp3",
+                        fileName = "folge_02.mp3",
+                        fileSizeBytes = 123L,
+                        mimeType = "audio/mpeg",
+                    ),
+                )
+        val ambiguousFolder =
+            mapping(
+                TagAction(
+                    type = TagActionType.LOCAL_FOLDER_PLAYLIST,
+                    relativePath = "Hoerspiele/Pumuckl",
+                ),
+            )
+        val ambiguousRes = RelinkEngine.relink(ambiguousFolder, multiRootIndex)
+        assertEquals(RelinkStatus.NEEDS_CONFIRMATION, ambiguousRes.status)
+        assertEquals(2, ambiguousRes.candidates.size)
+
+        val validTree =
+            mapping(
+                TagAction(
+                    type = TagActionType.LOCAL_FOLDER_PLAYLIST,
+                    folderTreeUri = "content://tree/1",
+                ),
+            )
+        assertEquals(RelinkStatus.LINKED, RelinkEngine.relink(validTree, sampleIndex).status)
+
+        val staleTreeNoPath =
+            mapping(
+                TagAction(
+                    type = TagActionType.LOCAL_FOLDER_PLAYLIST,
+                    folderTreeUri = "content://tree/deleted",
+                    relativePath = null,
+                ),
+            )
+        assertEquals(RelinkStatus.MISSING_FILE, RelinkEngine.relink(staleTreeNoPath, sampleIndex).status)
+
+        val exactPathFolder =
+            mapping(
+                TagAction(
+                    type = TagActionType.LOCAL_FOLDER_PLAYLIST,
+                    relativePath = "Hoerspiele/Pumuckl/folge_01.mp3",
+                ),
+            )
+        assertEquals(RelinkStatus.LINKED, RelinkEngine.relink(exactPathFolder, sampleIndex).status)
+    }
+
+    @Test
+    fun `covers stale uris missing metadata null file size and all passthrough action types`() {
+        val staleUriNoSize =
+            mapping(
+                TagAction(
+                    type = TagActionType.LOCAL_AUDIO,
+                    documentUri = "content://tree/old/doc/gone",
+                    relativePath = "",
+                    fileName = "folge_01.mp3",
+                    fileSizeBytes = null,
+                ),
+            )
+        val noSizeRes = RelinkEngine.relink(staleUriNoSize, sampleIndex)
+        assertEquals(RelinkStatus.NEEDS_CONFIRMATION, noSizeRes.status)
+        assertEquals(1, noSizeRes.candidates.size)
+
+        val emptyMetadata = mapping(TagAction(type = TagActionType.LOCAL_AUDIO))
+        assertEquals(RelinkStatus.MISSING_FILE, RelinkEngine.relink(emptyMetadata, sampleIndex).status)
+
+        val passthroughTypes =
+            listOf(
+                TagActionType.YOUTUBE_MUSIC_TRACK,
+                TagActionType.YOUTUBE_PLAYLIST,
+                TagActionType.MODIFIER_SLEEP_TIMER,
+                TagActionType.MODIFIER_PLAYBACK_CONTROL,
+                TagActionType.MODIFIER_ADMIN_MODE,
+                TagActionType.WEBHOOK_HTTP,
+            )
+        for (type in passthroughTypes) {
+            assertEquals(RelinkStatus.LINKED, RelinkEngine.relink(mapping(TagAction(type = type)), emptyList()).status)
+        }
+    }
 }

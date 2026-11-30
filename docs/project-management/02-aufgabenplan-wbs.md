@@ -11,4 +11,4 @@
 | P2-07 | YouTube/YT-Music-Intents (queries), OEmbedClient & ACTION_SEND Share Target | Abgeschlossen | Mock-HTTP- & EXTRA_STREAM-Tests gruen |
 | P2-08 | Compose-UI 1: Theme-Engine, Einfacher Kindermodus (>= 64-80 dp), Parental Gate, LockTask | Abgeschlossen | Compose UI-Tests fuer Touch-Targets & Sperre gruen |
 | P2-09 | Compose-UI 2: Erweiterter 4-Tab-Modus, Media3-UI, Settings-GUI, Inspektor & Hilfe | Abgeschlossen | Compose UI-Tests fuer Flows & Fehlerbanner gruen |
-| P2-10 | GitHub Actions (R8-APK), Obtainium/Limited-Distribution, 5-Tag-Abnahme & Doku-Sync | Offen | Signierte Release-APK auf Realgeraet abgenommen |
+| P2-10 | GitHub Actions (R8-APK), Obtainium/Limited-Distribution, 5-Tag-Abnahme & Doku-Sync | Umgesetzt (CI/R8/Doku gruen; 5-Tag-Realgeraete-Check bereit) | Signierte Release-APK auf Realgeraet abgenommen (siehe `05-abnahmeprotokoll-5-tags.md`) |

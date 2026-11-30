@@ -17,7 +17,7 @@
 - `syncSharedConfig` validiert vor jedem `preBuild` die sechs Projekt-Settingdateien in `config/*.json` gegen die Vertragsregeln und kopiert sie nach `app/src/main/assets/config/`.
 - Statische Pruefungen & Builds: `ktlintCheck`, `detekt` (`config/detekt.yml`), Android `lintDebug`, JUnit/Coroutines Unit-Tests (`testDebugUnitTest`), JaCoCo-Coverage (`createDebugUnitTestCoverageReport`), Debug- & R8-Release-Build.
 
-## 4. Implementierte Bausteine (Stand P2-09)
+## 4. Implementierte Bausteine (Stand P2-10)
 - `com.tagplay.domain.error`: Typisiertes `Result<T, TagPlayError>`, `TagPlayErrorCode` (26 Codes gemaess `errors.v1.schema.json`).
 - `com.tagplay.domain.config` & `com.tagplay.data.config`: 3-stufiges `ConfigRepository` (`StateFlow<EffectiveAppConfig>`), `ConfigMerger`, `ConfigValidator`, `AndroidAssetConfigLoader`, `DataStoreConfigOverrideStore`.
 - `com.tagplay.domain.nfc`: `NfcTagNormalizer` (inkl. `NfcV`-LSB->MSB-Inversion & 4-Byte-`08`-Random-UID-Schutz), `TagScanDebouncer`.
@@ -32,3 +32,7 @@
 - `com.tagplay.external`: `YouTubeIntentLauncher` (`<queries>`, `&playnext=1`, Browser-Fallback), `OEmbedClient` (`music.youtube.com`-Rewrite, Thumbnail-Fallback), `ShareTargetHandler` (`ACTION_SEND` `text/plain` & `EXTRA_STREAM`).
 - `com.tagplay.ui.theme` & `com.tagplay.ui.simple`: Material-3-`TagPlayTheme` (aus `ui.themes.json` inkl. Dynamic Color), `SimpleKidsModeScreen` (>= 64-80 dp Touch-Targets, Krabblermodus), `ParentalGateEngine`/`ParentalGateDialog` (`TextFieldState`), `ScreenPinningHelper`.
 - `com.tagplay.ui.advanced` & `com.tagplay`: 4-Tab-`AdvancedModeScreen` (`AdvancedUiCallbacks`, `AdvancedSettingsTab` fuer alle 6 Kategorien, Override-Badges, Reset, Bibliothekssuche, Re-Link-Banner, Tag-Inspektor & Tonie-Hilfe), `TagPlayAppContainer`, `MainActivity` & `MainActivityController`.
+
+## 5. CI/CD, R8-Release & Distribution (P2-10)
+- `.github/workflows/android-ci.yml` fuehrt `syncSharedConfig`, `ktlintCheck`, `detekt`, `lintDebug` (0 Findings), `testDebugUnitTest`, `createDebugUnitTestCoverageReport` (>= 90 % Line/Branch im Domaenenkern), `assembleDebug` und `assembleRelease` (R8 + `isShrinkResources`) aus.
+- Optionale Release-Signierung ueber lokale `keystore.properties` (gitignored) oder GitHub Secrets (`KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`); bei Tag-Push (`v*`) automatische GitHub-Release-Veroeffentlichung inkl. `.sha256` fuer Obtainium-Auto-Updates und Android Limited Distribution (bis 20 Geraete).
