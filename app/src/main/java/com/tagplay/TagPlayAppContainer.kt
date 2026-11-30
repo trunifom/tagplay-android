@@ -43,6 +43,10 @@ class TagPlayAppContainer(
 
     val diagnosticLogBuffer = DiagnosticLogBuffer()
 
+    val backupStatusStore =
+        com.tagplay.data.backup
+            .BackupStatusStore(appContext)
+
     val nfcFeedbackController = NfcFeedbackController(AndroidNfcFeedbackGateway(appContext))
 
     val configRepository: ConfigRepository =

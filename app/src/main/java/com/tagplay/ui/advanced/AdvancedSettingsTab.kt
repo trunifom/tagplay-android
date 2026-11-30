@@ -21,6 +21,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.tagplay.R
+import com.tagplay.data.backup.BackupImportMode
 import com.tagplay.data.db.SafRootEntity
 import com.tagplay.domain.config.AppSettingsConfig
 import com.tagplay.domain.config.AppThemeMode
@@ -53,12 +54,13 @@ fun AdvancedSettingsTab(
     onResetAll: () -> Unit,
     onAddSafFolder: () -> Unit,
     onExportBackup: () -> Unit,
-    onImportBackup: () -> Unit,
+    onImportBackup: (BackupImportMode) -> Unit,
     onExportDiagnostics: () -> Unit,
     onSwitchToKidsMode: () -> Unit,
     modifier: Modifier = Modifier,
     diagnosticEntries: List<com.tagplay.domain.diagnostics.DiagnosticLogEntry> = emptyList(),
     onClearDiagnostics: () -> Unit = {},
+    storageActions: StorageManagementActions = StorageManagementActions(),
 ) {
     val settings = config.settings
     val overrides = config.overriddenPaths
@@ -131,6 +133,7 @@ fun AdvancedSettingsTab(
                 onAddSafFolder = onAddSafFolder,
                 onExportBackup = onExportBackup,
                 onImportBackup = onImportBackup,
+                storageActions = storageActions,
             )
         }
         item {
@@ -520,8 +523,19 @@ private fun StorageSettingsSection(
     onResetCategory: (String) -> Unit,
     onAddSafFolder: () -> Unit,
     onExportBackup: () -> Unit,
-    onImportBackup: () -> Unit,
+    onImportBackup: (BackupImportMode) -> Unit,
+    storageActions: StorageManagementActions,
 ) {
+    var showImportMode by remember { mutableStateOf(false) }
+    if (showImportMode) {
+        BackupImportModeDialog(
+            onChoose = {
+                showImportMode = false
+                onImportBackup(it)
+            },
+            onDismiss = { showImportMode = false },
+        )
+    }
     SettingsCategoryCard(
         title = stringResource(R.string.settings_cat_storage),
         subtitle = "Ordner-First-SAF, Cross-App-JSON-v1 & Verlaufslimit",
@@ -532,11 +546,9 @@ private fun StorageSettingsSection(
             text = "Indexierte SAF-Ordner: ${safRoots.size} (${safRoots.sumOf { it.fileCount }} Dateien)",
             style = MaterialTheme.typography.bodyMedium,
         )
+        SafGrantMeter(storageActions.persistedGrantCount)
         for (root in safRoots) {
-            Text(
-                text = "• ${root.displayName} (${root.fileCount} Dateien)",
-                style = MaterialTheme.typography.bodySmall,
-            )
+            SafRootRow(root, storageActions)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(onClick = onAddSafFolder) {
@@ -547,7 +559,7 @@ private fun StorageSettingsSection(
             OutlinedButton(onClick = onExportBackup) {
                 Text(text = stringResource(R.string.settings_export_backup))
             }
-            OutlinedButton(onClick = onImportBackup) {
+            OutlinedButton(onClick = { showImportMode = true }) {
                 Text(text = stringResource(R.string.settings_import_backup))
             }
         }

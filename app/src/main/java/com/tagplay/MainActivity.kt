@@ -9,7 +9,10 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.lifecycle.lifecycleScope
+import com.tagplay.data.backup.BackupImportMode
+import com.tagplay.domain.backup.BackupReminderEvaluator
 import com.tagplay.domain.config.LogLevel
 import com.tagplay.domain.config.UiMode
 import com.tagplay.domain.error.Result
@@ -24,6 +27,7 @@ import com.tagplay.nfc.ReaderModeController
 import com.tagplay.nfc.TagRemovalMonitor
 import com.tagplay.ui.advanced.AdvancedModeScreen
 import com.tagplay.ui.advanced.AdvancedUiCallbacks
+import com.tagplay.ui.advanced.StorageManagementActions
 import com.tagplay.ui.advanced.TagAssignmentSeed
 import com.tagplay.ui.simple.ScreenPinningHelper
 import com.tagplay.ui.simple.SimpleKidsModeScreen
@@ -58,12 +62,14 @@ class MainActivity : ComponentActivity() {
 
     private val createBackupLauncher =
         registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
-            controller.handleExportBackupUri(uri)
+            controller.storage.handleExportBackupUri(uri)
         }
+
+    private var pendingImportMode = BackupImportMode.MERGE
 
     private val openBackupLauncher =
         registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-            controller.handleImportBackupUri(uri)
+            controller.storage.handleImportBackupUri(uri, pendingImportMode)
         }
 
     private val createDiagnosticsLauncher =
@@ -113,6 +119,13 @@ class MainActivity : ComponentActivity() {
         val availability by nfcAvailability.collectAsState()
         val intentStatus by tagIntentStatus.collectAsState()
         val mediaPlayer by container.mediaControllerClient.player.collectAsState()
+        val lastBackup by container.backupStatusStore.lastBackupAtIso.collectAsState()
+        val backupReminder =
+            BackupReminderEvaluator.evaluate(
+                lastBackup,
+                Instant.now().toString(),
+                config.settings.storage.backupReminderDays,
+            )
 
         TagPlayTheme(config = config) {
             if (config.settings.ui.mode == UiMode.SIMPLE) {
@@ -147,6 +160,8 @@ class MainActivity : ComponentActivity() {
                     callbacks = buildAdvancedCallbacks(),
                     pendingAssignment = pendingAssignment,
                     player = mediaPlayer,
+                    backupReminder = backupReminder,
+                    safGrantCount = remember(safRoots) { container.safFolderIndexer.persistedGrantCount() },
                     indexedMedia = indexedMedia,
                     diagnosticEntries = container.diagnosticLogBuffer.snapshot(),
                 )
@@ -270,7 +285,15 @@ class MainActivity : ComponentActivity() {
             onResetAllSettings = { lifecycleScope.launch { container.configRepository.resetAll() } },
             onAddSafFolder = { openSafTreeLauncher.launch(null) },
             onExportBackup = { createBackupLauncher.launch("tagplay-backup-v1.json") },
-            onImportBackup = { openBackupLauncher.launch(arrayOf("application/json", "*/*")) },
+            onImportBackup = { mode ->
+                pendingImportMode = mode
+                openBackupLauncher.launch(arrayOf("application/json", "*/*"))
+            },
+            storage =
+                StorageManagementActions(
+                    onReindexFolder = controller.storage::reindexFolder,
+                    onRemoveFolder = controller.storage::removeFolder,
+                ),
             onExportDiagnostics = { createDiagnosticsLauncher.launch("tagplay-diagnostics.log") },
             onClearDiagnostics = container.diagnosticLogBuffer::clear,
         )

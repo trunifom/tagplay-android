@@ -169,6 +169,9 @@ class SafFolderIndexer(
             }
         }
 
+    /** Number of persisted URI grants currently held by the app (Android limit: 512). */
+    fun persistedGrantCount(): Int = gateway.persistedGrantCount()
+
     fun releaseUnusedGrants(activeRootUris: Set<Uri>): Int {
         var released = 0
         for (persisted in gateway.persistedTreeUris()) {

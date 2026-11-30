@@ -41,7 +41,8 @@ data class AdvancedUiCallbacks(
     val onResetAllSettings: () -> Unit = {},
     val onAddSafFolder: () -> Unit = {},
     val onExportBackup: () -> Unit = {},
-    val onImportBackup: () -> Unit = {},
+    val onImportBackup: (com.tagplay.data.backup.BackupImportMode) -> Unit = {},
+    val storage: StorageManagementActions = StorageManagementActions(),
     val onExportDiagnostics: () -> Unit = {},
     val onClearDiagnostics: () -> Unit = {},
 )

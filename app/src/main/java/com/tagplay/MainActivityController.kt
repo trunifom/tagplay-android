@@ -58,6 +58,10 @@ class MainActivityController(
     private val _indexedMedia = MutableStateFlow<List<IndexedMediaItem>>(emptyList())
     val indexedMedia: StateFlow<List<IndexedMediaItem>> = _indexedMedia.asStateFlow()
 
+    /** Backup export/import and SAF folder maintenance (kept separate to keep this class small). */
+    val storage =
+        StorageActionsController(container, contentResolver, scope) { tag, error -> recordAndShowError(tag, error) }
+
     fun dismissError() {
         _bannerError.value = null
         container.playbackCoordinator.clearError()
@@ -192,28 +196,6 @@ class MainActivityController(
                         .getAllIndexedMedia()
                         .getOrNull()
                         .orEmpty()
-            }
-        }
-    }
-
-    fun handleExportBackupUri(uri: Uri?) {
-        if (uri == null) return
-        scope.launch {
-            val exported = container.backupManager.exportBackup(BuildConfig.VERSION_NAME, Instant.now().toString())
-            when (exported) {
-                is Result.Ok -> SafUriTextIo.writeText(contentResolver, uri, exported.value, ::recordAndShowError)
-                is Result.Err -> recordAndShowError("BACKUP", exported.error)
-            }
-        }
-    }
-
-    fun handleImportBackupUri(uri: Uri?) {
-        if (uri == null) return
-        scope.launch {
-            val content = SafUriTextIo.readText(contentResolver, uri, ::recordAndShowError) ?: return@launch
-            when (val imported = container.backupManager.importBackup(content, BackupImportMode.MERGE)) {
-                is Result.Ok -> imported.value.warning?.let { recordAndShowError("BACKUP", it) }
-                is Result.Err -> recordAndShowError("BACKUP", imported.error)
             }
         }
     }

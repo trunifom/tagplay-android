@@ -37,6 +37,7 @@ import com.tagplay.R
 import com.tagplay.data.db.SafRootEntity
 import com.tagplay.data.db.ScanHistoryEntity
 import com.tagplay.data.db.StoredTagMapping
+import com.tagplay.domain.backup.BackupReminderStatus
 import com.tagplay.domain.config.EffectiveAppConfig
 import com.tagplay.domain.error.TagPlayError
 import com.tagplay.domain.model.TagActionType
@@ -74,6 +75,8 @@ fun AdvancedModeScreen(
     indexedMedia: List<com.tagplay.domain.relink.IndexedMediaItem> = emptyList(),
     diagnosticEntries: List<com.tagplay.domain.diagnostics.DiagnosticLogEntry> = emptyList(),
     player: androidx.media3.common.Player? = null,
+    backupReminder: BackupReminderStatus = BackupReminderStatus.Disabled,
+    safGrantCount: Int = 0,
 ) {
     var showPlayer by remember { mutableStateOf(false) }
     if (showPlayer) {
@@ -179,6 +182,7 @@ fun AdvancedModeScreen(
                         historyCount = history.size,
                         callbacks = callbacks,
                         onOpenPlayer = { showPlayer = true },
+                        backupReminder = backupReminder,
                         modifier = Modifier.weight(1f),
                     )
                 }
@@ -222,6 +226,7 @@ fun AdvancedModeScreen(
                         modifier = Modifier.weight(1f),
                         diagnosticEntries = diagnosticEntries,
                         onClearDiagnostics = callbacks.onClearDiagnostics,
+                        storageActions = callbacks.storage.copy(persistedGrantCount = safGrantCount),
                     )
                 }
             }
@@ -317,8 +322,10 @@ private fun StartAndScanTab(
     historyCount: Int,
     callbacks: AdvancedUiCallbacks,
     onOpenPlayer: () -> Unit,
+    backupReminder: BackupReminderStatus,
     modifier: Modifier = Modifier,
 ) {
+    var reminderHidden by remember { mutableStateOf(false) }
     LazyColumn(
         modifier =
             modifier
@@ -371,6 +378,16 @@ private fun StartAndScanTab(
                         }
                     }
                 }
+            }
+        }
+
+        if (!reminderHidden) {
+            item {
+                BackupReminderBanner(
+                    status = backupReminder,
+                    onBackupNow = callbacks.onExportBackup,
+                    onLater = { reminderHidden = true },
+                )
             }
         }
 
